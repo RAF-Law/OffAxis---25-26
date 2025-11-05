@@ -52,21 +52,9 @@ Run `python manage.py runserver`, then visit any of the above paths in your brow
 --
 
 ## Repository Structure
-cs28-main/
-|--- OffAxis/            # Django App containing views, URLs, Models
-     |------ views.py    # Placeholder views for each route
-     |------ urls.py     # App-level URL routing
-     |------ templates/  # Planned HTML templates for pages
-|--- SH28/               # Project level folder with settings and root URLs
-     |------ settings.py
-     |------ urls.py
-     |------ asgi.py
-     |------ wsgi.py
-|------ manage.py        # Django management script
-|------ README.md        # Project documentation
-|------ population_script.py  # Data seeding script
 
---
+
+
 
 ## Team
 | **Name** | **Role** | **Contact Info** |
@@ -87,7 +75,7 @@ The goal of this project is to:
 * Improve performance, accessibility, and maintainability while keeping the same user experience. 
 * Deliver a Minimum Viable Product (MVP) in six months following agile sprint cycles. 
 
---
+
 
 ## Future Development
 * Connect placeholder views to actual templates. 
@@ -96,13 +84,13 @@ The goal of this project is to:
 * Add database models for gigs, artists, venues, and users. 
 * Style pages with a consistent design system.
 
---
+
 
 
 ## License
 TBD
 
---
+
 
 ## Acknowledgements
 Special thanks to Off-Axis Gigs for their collaboration, and to the University of Glasgow - School of Computing Science for project supervision and guidance. 
