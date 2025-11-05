@@ -1,0 +1,22 @@
+<header class="site-header">
+  <div class="container">
+    <div class="logo">
+      <a href="{% url 'home' %}">
+        <img src="{% static 'images/fileName' %}" alt="Off Axis Logo">
+      </a>
+    </div>
+
+    <nav class="main-nav">
+      <a href="{% url 'gigs' %}">Gigs</a>
+      <a href="{% url 'artists' %}">Artists</a>
+      <a href="{% url 'festivals' %}">Festivals</a>
+      <a href="{% url 'join' %}">Join</a>
+      <a href="{% url 'contact' %}">Contact</a>
+    </nav>
+
+    <div class="user-cart">
+      <a href="{% url 'account' %}"><i class=""></i></a>
+      <a href="{% url 'cart' %}"><i class=""></i> </a>
+    </div>
+  </div>
+</header>
