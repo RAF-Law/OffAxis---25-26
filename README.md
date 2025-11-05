@@ -1,7 +1,7 @@
 # Off-Axis Ticketing Platform - CS28 Main
 A Django based rebuild of the Off-Axis ticketing and events website. This implementation will replace the existing WordPress site with a modern, maintainable, and scalable system. This repository contains the backend and initial frontend setup for the platform, developed as part of **Professional Software Development / Team Project (H)** module at the University of Glasgow.
 
----
+
 
 ## Tech Stack
 - **Backend:** Django (Python 3)
@@ -11,7 +11,7 @@ A Django based rebuild of the Off-Axis ticketing and events website. This implem
 - **Hosting:** Local / Development server (future migration to production)
 - **Client:** Off-Axis Gigs
 
----
+
 
 ## Getting Started
 ### 1. Setting Up the Environment
@@ -30,7 +30,7 @@ pip install -r requirements.txt
 ### 3. Accessing the Website
 http://127.0.0.1:8000/
 
----
+
 
 ## Routes (Current Navigation)
 These routes replicate the navigation from the live Off-Axis site (https://offaxisgigs.com). Each route is currently connected to a placeholder Django view that will later render templates.
@@ -49,10 +49,9 @@ These routes replicate the navigation from the live Off-Axis site (https://offax
 ### Testing Notes
 Run `python manage.py runserver`, then visit any of the above paths in your browser to confirm the routes return placeholder text. Future updates will connect these routes to templates and database content. 
 
---
+
 
 ## Repository Structure
-
 
 
 
@@ -66,7 +65,7 @@ Run `python manage.py runserver`, then visit any of the above paths in your brow
 | Ostap Babych | | 2951499B@student.gla.ac.uk |
 | Chenyao Wu | Coach | 2601386W@student.gla.ac.uk |
 
---
+
 
 ## Project Overview
 The goal of this project is to:
@@ -86,10 +85,7 @@ The goal of this project is to:
 
 
 
-
-## License
-TBD
-
+## License
 
 
 ## Acknowledgements
