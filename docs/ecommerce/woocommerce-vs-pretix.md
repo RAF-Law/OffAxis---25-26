@@ -1,17 +1,20 @@
-# WooCommerce vs Pretix: Features & Cost Comparison
+# WooCommerce +  vs Pretix: Features & Cost Comparison
 
 ---
 
 ## 1. Context and Goals
 
-Off-Axis currently sells tickets through a **WordPress** + **WooCommerce** setup, with ticketing functionality provided via **third-party plugins** (QR-Codes, event tickets, etc). 
+Off-Axis currently sells tickets through a **WordPress** + **WooCommerce** setup, with ticketing functionality provided entirely through the **FooEvents** plugin. FooEvents handles: 
+- ticket PDFs,
+- QR-Codes,
+- attendee records,
+- and basic check-in via the FooEvents mobile app
 
-From our first sprint we agreed that:
-* WooCommerce aloready covers **most** core e-commerce needs (products, cart, checkout, Stripe payment processing, and basic reporting).
-* Ticketing features currently work but arent very efficent.
-* Pretix is being considered as the dedicated ticketing platform.
+During the first sprint we agreed that:
+* While **WooCommerce** covers the core e-commerce needs (products, cart, checkout, Stripe payment processing), **FooEvents** introduces dependencies on plugin updates, WordPress logins, and licensing. 
+* Pretix has been suggested as the dedicated ticketing platform with more reliable event workflows. 
 
-The goal of this document is to provide a structured comparison of WooCommerce vs Pretix so the team and client can work together to make an informed decision and narrow down our most realistic options for fulfiling the MVP. 
+The goal of this document is to provide a clear, evidence-based comprison of WooCommerce + FooEvents versus Pretix, including a hybrid option to guide the decision making for the MVP. We wanted it to be clear that **all possible options** were mulled over. 
 
 ---
 
@@ -19,12 +22,12 @@ The goal of this document is to provide a structured comparison of WooCommerce v
 
 ### 2.1 Brief Comparison
 
-- **WooCommerce**: Flexible general e-commerce platform extended with ticketing plugins. Lower direct fees, but requires more moving parts, more plugin maintenance, abd less 'out-of-the-box' workflow.
+- **WooCommerce** + **FooEvents**: Flexible general e-commerce platform extended with ticketing plugins. Lower direct fees, but requires more moving parts, more plugin maintenance, abd less 'out-of-the-box' workflow.
 - **Pretix**: Specialist ticketing platform with built-in ticket workflows, check-in tools, and reporting. Has a cleaner event/ticket UX, but adds per-ticket fees and introduces a new system to maintain. 
 
 ### 2.2 Ideal Use Cases
-* **WooCommerce**
-    The WooCommerce system is best suited for organizations that need:
+* **WooCommerce** + **FooEvents**
+    The WooCommerce + FooEvents system is best suited for organizations that need:
     - **General e-commerce flexibility**, such as selling merchandies, bundles, memberships, or mixed product types.
     - A **single integrated WordPress site**, where content pages, blog postsm and the store live in one location. 
     - **Full control over customisation**, theming, and plugin ecosystem choices,
@@ -43,89 +46,88 @@ The goal of this document is to provide a structured comparison of WooCommerce v
 
 ## 3. The Current System's Problems 
 
-Throughout the review of the current existing setup for Off-Axis, several problems became clear. These are the reasons for the evaluation of Pretix as our replacement ticketing system, or we could even adopt a hybrid approach.
+Throughout the review of the current existing setup for Off-Axis, several problems became clear. These are the reasons for the evaluation of Pretix as our replacement ticketing system, or even look into adopting a hybrid approach.
 
 ### 3.1 Ticketing Depends on Multiple Plugins
 
-WooCommerce does not inc lude ticketing by default and Off-Axis currently relies on several plugins to handle:
-
+WooCommerce does not include ticketing by default and Off-Axis currently relies on **FooEvents** to handle:
 * Ticket PDFs,
 * QR-Codes,
 * Check-In/Scanning,
 * and Event Listings
 
-This means that if any of these plugins breaks or becomes outdated, the whole ticketing flow will be disrupted. 
+Because FooEvents is a third-party plugin tightly tied to WordPress logins and updates, any plugin issue or update can disrupt the ticketing workflow. Scanning also requires WordPress authentication and offers limited offline capability.
 
 ### 3.2 Email Unreliability
 
-WordPress transactional emails (including those used for tickets) have ofte been reported to end up in the 'spam' or 'junk' folders, fail to send, or get blocked by the hosting provider which can create extra work for the Off-Axis team.
+WordPress transactional emails (including those used for tickets) have ofte been reported to end up in the 'spam' or 'junk' folders, fail to send, or get blocked by the hosting provider which can create extra work for the Off-Axis team. FooEvents helps to mitigate this concern but it is not a permanent fix. 
 
 ## 3.3 Limited Event Management 
 
-WooCommerce is not built for event handling and management, so the ticketing features will feel stitched together and lacks the coherency needed for a good ticketing-workflow. 
+WooCommerce is not built for event handling and management, so the ticketing features will feel stitched together and lacks the coherency needed for a good ticketing-workflow. FooEvents does "add" ticketing features on top of WooCommerce's product model. 
 
-The WooCommerce platform treats events like products and that remains problematic because:
+Furthermore, the WooCommerce platform treats events like products and that remains problematic because:
 * there's no bilt-in event dashboard, 
 * check-in system, 
 * or attendee tools,
 
- requiring the client to rely on plugins for extended functionality and because plugins do not always connect well with each other, the workflow becomes colluded. 
+ which requires the client to rely on FooEvents for all event-related functionality, and because plugins do not always integrate cleanly with WooCommerce’s product model, the workflow becomes inconsistent and harder to manage.
+
 
  ### 3.4 Limitations in Scanning and Check-In Tools
 
- The current QR scanning depends on the plugin used which can be:
+ The current QR scanning depends on the FooEvents plugin which is:
  * basic,
- * unreliable,
- * missing proper check-in logs,
- * and simply not designed for offline use or multiple entry points.
+ * requires WordPress login,
+ * lacks advanced audit trails,
+ * does not support strong offline functionality,
+ * and simply is not designed for multiple entry points.
 
  This also remains problematic as Off-Axis grows to host larger, and more frequent events.
 
  ### 3.5 Maintenance Burden and Scalability Complexity Remains High 
  
- Because the ticketing system is built from several third-party plugins:
+ Because FooEvents is one of many plugins:
+ * WooCommerce and WordPress updates frquently break integrations,
+ * diagnosing issues will take more time and requires more technical effort on the Client side,
+ * and plugin conflicts are common 
 
- * updates can break features,
- * plugins sometimes conflict with one another,
- * diagnosing issues will take more time and requires more technical effort on the Client side. 
-
- Furthermore, this also increases long-term cost and risk for Off-Axis because WooCommerce's plugin-based setup becomes increasingly harder to manage and less reliable. 
+This also increases long-term cost and risk for Off-Axis because the setup becomes increasingly harder to manage and less reliable. 
 
  **In Short**:
- Although the current WooCommerce setup **works**, in addition to the concerns expressed by the client in the first meeting, our investigations have reflected fragility, a heavy reliance on plugins, and that the current workflow has real operational limitations that need resolved. 
+ Although the current WooCommerce + FooEvents setup **works** as the current solution, our investigations in accordiance with the client's initial concerns have reflected fragility, a heavy reliance on plugins (primarily FooEvents), and that the current workflow has real operational limitations that need resolved. 
 
 ---
 
  ## 4. Feature Comparison Table
 
-| Area | WooCommerce | Pretix | Hybrid (WooCommerce + Pretix) |
-|------|-------------|--------|-------------------------------|
-| **Core Purpose** | General e-commerce platform; ticketing via plugins | Dedicated event ticketing platform | WooCommerce for website + content, Pretix for ticketing |
-| **Event Model** | Events treated as products; limited structure | Native event, quota, date-range, and seating models | WooCommerce pages + Pretix event backend |
-| **Ticket Generation** | Plugin-generated PDFs & QR codes | Built-in PDFs, QR codes, and customizable ticket layouts | Pretix generates tickets; Woo hosts event info |
-| **Check-In / Scanning** | Depends on plugin quality; limited reporting | Native check-in app, offline mode, multiple entry lists | Pretix handles all scanning; Woo not involved |
-| **Staff Workflow** | Woo dashboard + plugins | Pretix admin dashboard designed for events | Staff use Pretix for tickets; Woo for CMS/merch |
-| **Reporting** | WooCommerce analytics + plugin add-ons | Detailed event stats, attendance logs, voucher usage | Pretix provides ticketing reports; Woo for sales/merch |
-| **Email Delivery** | WordPress transactional emails (unreliable) | Pretix handles ticket emails reliably | Pretix sends ticket emails; Woo sends general site emails |
-| **Integrations** | Huge plugin ecosystem; can be fragile | API, webhooks, plugin support | Woo site embeds or links to Pretix; minimal integration needed |
-| **Reliability** | Varies heavily with plugin behavior | Very stable; built for events | Core ticketing becomes highly reliable; Woo stays simple |
-| **Branding / Front-End** | Fully customisable via WordPress themes | Customisable but separate shop feel | Pretix embedded or linked; consistent site branding |
-| **Complexity** | High (many plugins) | Low (all ticketing built-in) | Medium; two systems but clear separation of responsibilities |
+| Area | WooCommerce + FooEvents | Pretix | Hybrid (WooCommerce + FooEvents + Pretix) |
+|------|-------------------------|--------|-------------------------------------------|
+| **Core Purpose** | General e-commerce platform using FooEvents for ticketing | Dedicated event ticketing system | WooCommerce for site/merch; Pretix handles all ticketing |
+| **Event Model** | Events stored as WooCommerce “products”; FooEvents adds ticket fields | Native event model (events, quotas, dates, add-ons, seating) | WooCommerce pages for event info; Pretix backend for events |
+| **Ticket Generation** | FooEvents generates PDFs + QR codes | Built-in PDFs, QR codes, customizable templates | Pretix handles PDFs + QR; WooCommerce unaffected |
+| **Check-In / Scanning** | FooEvents mobile app; requires WordPress login; limited offline mode | Dedicated Pretix Check-In app (offline, multi-entry, device roles) | Pretix handles all scanning; FooEvents not used for check-in |
+| **Staff Workflow** | WordPress dashboard + FooEvents settings | Pretix admin dashboard purpose-built for events | Staff use Pretix for ticketing & check-in; WooCommerce for content/merch |
+| **Reporting** | WooCommerce analytics + FooEvents data (limited) | Detailed event stats, attendance logs, voucher usage | Pretix for ticketing reports; WooCommerce for merch + site metrics |
+| **Email Delivery** | WordPress transactional emails (known reliability issues) | Pretix sends ticket emails reliably through its own engine | Pretix sends tickets; Woo still sends general WP emails |
+| **Integrations** | Large plugin ecosystem (but plugin conflicts common) | API, webhooks, plugins, POS support | Minimal integration needed—Woo embeds or links to Pretix |
+| **Reliability** | Depends on FooEvents plugin health + WordPress updates | High reliability; built specifically for ticketing workflows | High reliability for tickets (Pretix); WooCommerce stability unchanged |
+| **Branding / Front-End** | Fully customisable via WP themes; FooEvents uses WP styling | Customisable but separate shop unless themed | Pretix can be embedded or linked; WooCommerce controls front-end |
+| **Complexity** | Medium–High (many dependencies + plugin maintenance) | Low (all ticketing features built-in) | Medium (two systems, but responsibilities are clear) |
+
 
 ---
 
 ## 5. Cost Comparison
 
-### 5.1 WooCommerce
+### 5.1 WooCommerce + FooEvents
 
-The cost structure of WooCommerce is as follows:
-
+The cost structure of WooCommerce + FooEvents is as follows:
 * **Platform**: Free (Open-Source)
-* **Plugins**: £30-£150/year each (QR-Codes, ticket PDFs, check-in, events)
-* **Hosting**: Exisitng WordPress hosting is already paid for
-* **Payment Processing**: Stripe fees
-* **Email Reliability**: May require SMTP plugin or paid email relay service
-* **Maintenance Cost**: High - plugin updates can frequently break ticketing features
+* **Plugins**: **FooEvents License** ~£120/year
+* **Hosting**: Exisitng WordPress hosting
+* **Payment Processing**: Stripe
+* **Maintenance Cost**: High - plugin updates can frequently break functionality
 
 ### 5.2 Pretix Hosted 
 
@@ -147,9 +149,8 @@ The cost structure of Pretix Self-Hosted is as follows:
 * **Risks**: High - requirees ongoing DevOps, not realistic for student MVP
 
 
-### 5.4 Hybrid Cost Structure
-
-The cost structure of a hybrid model, meaning WooCommerce remains the main site and Pretix API handles the ticketing, is as follows:
+### 5.4 Hybrid Cost Structure (Cost is clear, recomendation is still uncertain)
+The cost structure of a hybrid model, meaning WooCommerce + FooEvents remains the main site + merchandies and the Pretix API handles the ticket sales, QR-Codes, and check-in workflow, is as follows:
 
 **Costs**:
 - **WooCommerce (Legacy)**: Platform and Hosting costs stay the same as outlined in 5.1, but there is **No reliance on premium ticketing plugins** (removing plugin costs) and Optionally: WooCommerce is used for merch (no extra cost)
@@ -163,15 +164,16 @@ The cost structure of a hybrid model, meaning WooCommerce remains the main site 
 
 ### 5.5 Quick Cost Comparison Table
 
-| Cost Factor | WooCommerce | Pretix (Hosted) | Hybrid (WooCommerce + Pretix) |
-|-------------|-------------|------------------|-------------------------------|
-| Platform Fee | £0 | ~2.5% per ticket | Woo: £0 / Pretix: ~2.5% per ticket |
-| Stripe Fees | Yes | Yes | Yes |
-| Plugin Costs | Medium–High | None | None (tickets handled by Pretix) |
-| Hosting | Existing WP hosting | Included | WP hosting + Pretix hosting |
-| Maintenance Load | High (plugins) | Low | Low (ticketing), Medium (site) |
-| Website Redesign Needed | No | Possibly | No |
-| Ticketing Reliability | Plugin-dependent | Very high | Very high |
+| Cost Factor | WooCommerce + FooEvents | Pretix (Hosted) | Hybrid (WooCommerce + FooEvents + Pretix) |
+|-------------|--------------------------|------------------|--------------------------------------------|
+| **Platform Fee** | £0 | ~2.5% per ticket | Woo: £0 / Pretix: ~2.5% per ticket |
+| **Stripe Fees** | Yes | Yes | Yes |
+| **Plugin / Licensing Costs** | Medium–High (FooEvents ≈ £120/yr + add-ons) | None | FooEvents license still required for merch; no ticketing plugins needed |
+| **Hosting** | Existing WordPress hosting | Included in Pretix fees | WordPress hosting + Pretix hosting |
+| **Maintenance Load** | High (plugin updates, conflicts, WP email issues) | Low (Pretix-managed) | Low for ticketing; Medium for WordPress |
+| **Website Rebuild Needed** | No | Possibly (if replacing WordPress) | No (site stays as-is) |
+| **Ticketing Reliability** | Depends on FooEvents + WP email | Very high (native system) | Very high (Pretix handles ticketing) |
+| **Scanning / Check-In** | FooEvents mobile app (limited) | Pretix Check-In app (robust) | Pretix handles all check-in |
 
 ---
 
@@ -189,25 +191,28 @@ The cost structure of a hybrid model, meaning WooCommerce remains the main site 
 ## 7. Hybrid Options
 
 ### Hybrid Model A - Redirect to Pretix
-- WordPress hosts content
-- "Buy Ticket" redirects to pretix shop page
+- WordPress continues hosting all event pages.
+- "Buy Ticket" link redirects customers to the pretix shop page.
+- Ticket generation, QR-codes, and check-in are handled entirely by Pretix.
 
 ### Hybrid Model B - Pretix Embedded in WordPress
-- Pretix iframe/shop embed
-- Seamless front-end, Pretix back-end
+- Pretix event shop is embedded via iframe or widget.
+- Customers stay visually on the Off-Axis website, but Pretix powers all ticket functions.
 
 ### Advantages
-- Uses Pretix whre WooCommerce is weakest (tickets)
-- No direct **NEED** to rebuild the WordPress site but can still eventually be done 
-- Low disruption to current gigs/events and operations
+- Uses Pretix where WooCommerce + FooEvents is weakest (QR-Codes,scanning, reliability).
+- No direct **NEED** to rebuild the WordPress site but can still eventually be done in the future.
+- Low disruption to current gigs/events and operational workflows.
 
 ---
 
-## 8. Migration and Integration Considerations
-- Decide whether the website remains in WordPress or partially migrate to Django 
-- Determine staff workflow
-- Branding adjustments for Pretix if embedded,
-- Decide whether events and artist data stays in Django or migrates.
+## 8. Migration & Integration: Considerations and Concerns
+- **Hybrid is viable**, but introduces a risk of **split workflows**: events may be created in WordPress for general pages, but ticketing lives in Pretix. This could cause confusion if not clearly documented. 
+- Important to define a **single source of truth** for event data. Pretix may handle all ticketing data, while WordPress only serves as a marketing layer.
+- Previous teams Django back-end already contains event models; Pretix aligns more naturally with these structures than WooCommerce does.
+- Full website from scratch needs to be avoided as it would exceed scope and recreate features already built.
+- Long term scalability may favor pretix and django, but the hybrid option remainds a practical short term solution for the MVP.
+
 
 ---
 
@@ -217,17 +222,17 @@ To verify feasibility,
 - Set up Pretix test instance
 - Configure one Off-Axis gig
 - Generate test tickets + scan with check-in app
-- Compare WooCommerce plugin reliability
+- Compare reliability with FooEvents
 - Document which flows work best
 
 ---
 
 ## 10. Non Binding Recommendations
-- **Do not fully commit** to WooCommerce or Pretix yet  
-- **Prototype Pretix** with 1–2 events  
-- **Evaluate hybrid model** for MVP  
-- **Avoid plugin-dependence** for critical workflows  
-- **Leverage Django for data consistency**
+- Avoid fully committing until Pretix prototype testing is complete
+- Trial Pretix with one or two events
+- Consider hybrid model for MVP
+- Reduce dependency on WordPress plugins wehre possible 
+- Reuse Django models for long term stability
 
 
  
