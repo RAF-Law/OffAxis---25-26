@@ -87,6 +87,12 @@ The goal of this project is to:
 
 ## License
 
+This project is licensed udner the **MIT License**. See the full license text here: ['LICENSE'](./LICENSE).
+
+**Summary:**
+- Allows reuse, modificiation, and distribution for commercial and non-commercial purposes.
+- Requiress that the original copyright notice and license text remains included.
+- Offers no liability or warranty protection for the authors. 
 
 ## Acknowledgements
 Special thanks to Off-Axis Gigs for their collaboration, and to the University of Glasgow - School of Computing Science for project supervision and guidance. 
