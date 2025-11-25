@@ -1,0 +1,41 @@
+{% load static %}
+<footer class="site-footer">
+  <div class="container">
+
+    <div class="footer-logos">
+      <a href="https://www.newfoundsound.co.uk" target="_blank" rel="noopener">
+        <img src="{% static 'images/footer/fileName' %}" alt="New Found Sound">
+      </a>
+
+      <a href="link" target="_blank" rel="noopener">
+        <img src="{% static 'images/footer/filename' %}" alt="UnConvention">
+      </a>
+
+      <a href="link" target="_blank" rel="noopener">
+        <img src="{% static 'images/footer/filename' %}" alt="Musicians' Union">
+      </a>
+
+      <a href="link" target="_blank" rel="noopener">
+        <img src="{% static 'images/footer/filename' %}" alt="Living Wage Employer">
+      </a>
+
+      <a href="https://www.creativecarbonscotland.com/green-arts-initiative" target="_blank" rel="noopener">
+        <img src="{% static 'images/footer/filename' %}" alt="Green Arts Initiative">
+      </a>
+    </div>
+
+    <nav class="footer-links">
+      <a href="{% url 'account' %}">My account</a>
+      <span class="divider">|</span>
+      <a href="{% url 'terms' %}">Terms &amp; Conditions</a>
+      <span class="divider">|</span>
+      <a href="{% url 'privacy' %}">Privacy Policy</a>
+    </nav>
+
+    <p class="footer-meta">
+      OFF AXIS Tours CIC &copy; 2025 |
+      Website built by
+      <a href="https://unavoided.com" target="_blank" rel="noopener">unavoided</a>
+    </p>
+  </div>
+</footer>
