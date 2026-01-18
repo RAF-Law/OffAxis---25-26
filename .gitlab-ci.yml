@@ -1,0 +1,17 @@
+image: python:3.12
+
+stages:
+  - test
+
+cache:
+  key: pip-cache
+  paths:
+    - .cache/pip
+
+before_script:
+  - pip install --cache-dir .cache/pip -r requirements.txt
+
+test:
+  stage: test
+  script:
+    - python manage.py test
