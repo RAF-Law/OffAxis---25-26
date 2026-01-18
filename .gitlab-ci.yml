@@ -3,6 +3,11 @@ image: python:3.12
 stages:
   - test
 
+variables:
+  PYTHONUNBUFFERED: "1"
+  # 如果你的 settings 在 SH28/settings.py，就用 SH28.settings
+  DJANGO_SETTINGS_MODULE: "SH28.settings"
+
 cache:
   key: pip-cache
   paths:
@@ -11,7 +16,14 @@ cache:
 before_script:
   - pip install --cache-dir .cache/pip -r requirements.txt
 
-test:
+unit_tests:
   stage: test
   script:
     - python manage.py test
+
+code_quality:
+  stage: test
+  script:
+    - pip install --cache-dir .cache/pip pylint
+    - pylint OffAxis --disable=C,R --ignore=migrations,tests
+  allow_failure: true
