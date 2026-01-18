@@ -5,7 +5,6 @@ stages:
 
 variables:
   PYTHONUNBUFFERED: "1"
-  # 如果你的 settings 在 SH28/settings.py，就用 SH28.settings
   DJANGO_SETTINGS_MODULE: "SH28.settings"
 
 cache:
@@ -24,6 +23,6 @@ unit_tests:
 code_quality:
   stage: test
   script:
-    - pip install --cache-dir .cache/pip pylint
-    - pylint OffAxis --disable=C,R --ignore=migrations,tests
+    - pip install --cache-dir .cache/pip flake8
+    - flake8 .
   allow_failure: true
