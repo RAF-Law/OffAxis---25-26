@@ -52,6 +52,8 @@ import re
 from django.db.models import F
 import csv
 
+from OffAxis.helpers.pretix_catalogue import PretixCatalogue, PretixCatalogueError
+
 def components(request):
     return render(
         request,
@@ -230,7 +232,25 @@ def gig(request, artist, id):
     context["gig"] = gig
     context["tickets_sold"] = context["gig"].tickets_sold()
     context["capacity_last_few"] = context["gig"].capacity * 0.9
-
+    
+    # Pretix ticket options
+    pretix_enabled = all([
+        getattr(settings, "PRETIX_BASE_URL", ""),
+        getattr(settings, "PRETIX_API_TOKEN", ""),
+        getattr(settings, "PRETIX_ORGANIZER", ""),
+        getattr(settings, "PRETIX_EVENT", ""),
+    ])
+    
+    context["pretix_enabled"] = pretix_enabled
+    context["pretix_ticket_options"]= []
+    context["pretix_error"] = None
+    
+    if pretix_enabled:
+        try:
+            context["pretix_ticket_options"] = PretixCatalogue().list_ticket_options()
+        except PretixCatalogueError as e:
+            context["pretix_error"] = str(e)
+        
     return render(request, "Off_Axis/gig.html", context)
 
 
@@ -497,7 +517,6 @@ def checkout(request):
     )
 
     return redirect(session.url)
-
 
 def checkout_completed(request):
     context = {

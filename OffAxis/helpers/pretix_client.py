@@ -31,11 +31,15 @@ class PretixClient:
     
     def get(self, path: str, params: dict | None = None) -> dict:
         url = f"{self.base_url}{path}"
-        resp = requests.get(
-            url,
-            headers=self._headers(),
-            params=params,
-            timeout=10)
+        try:
+            resp = requests.get(
+                url,
+                headers=self._headers(),
+                params=params,
+                timeout=10)
+        except requests.RequestException as e:
+            # DNS failure, refused connection, timeout, etc
+            raise PretixAPIError(f"Pretix request failed: {e}") from e
          
         if resp.status_code >= 400:
             raise PretixAPIError(f"Pretix GET {path} failed ({resp.status_code}): {resp.text}")
