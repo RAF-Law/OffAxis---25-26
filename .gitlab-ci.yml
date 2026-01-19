@@ -2,6 +2,8 @@ image: python:3.12
 
 stages:
   - test
+  - build
+  - deploy
 
 variables:
   PYTHONUNBUFFERED: "1"
@@ -12,17 +14,54 @@ cache:
   paths:
     - .cache/pip
 
-before_script:
-  - pip install --cache-dir .cache/pip -r requirements.txt
-
 unit_tests:
   stage: test
+  before_script:
+    - pip install --cache-dir .cache/pip -r requirements.txt
   script:
     - python manage.py test
 
 code_quality:
   stage: test
-  script:
+  before_script:
     - pip install --cache-dir .cache/pip flake8
+  script:
     - flake8 .
   allow_failure: true
+
+build_and_push_image:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+
+    - |
+      cat > /kaniko/.docker/config.json <<EOF
+      {
+        "auths": {
+          "https://index.docker.io/v1/": {
+            "username": "$DOCKERHUB_USERNAME",
+            "password": "$DOCKERHUB_TOKEN"
+          }
+        }
+      }
+      EOF
+
+    - /kaniko/executor
+      --context "$CI_PROJECT_DIR"
+      --dockerfile "$CI_PROJECT_DIR/Dockerfile"
+      --destination "docker.io/$DOCKERHUB_USERNAME/offaxis:latest"
+  only:
+    - release
+
+deploy_render:
+  stage: deploy
+  image: curlimages/curl:8.6.0
+  script:
+    - curl -fsSL -X POST "$RENDER_DEPLOY_HOOK"
+  only:
+    - release
+  needs:
+    - build_and_push_image

@@ -232,7 +232,7 @@ def populate():
         "2024-11-25",
         "2024-11-01",
         [a1, a2, a3],
-        "/OffAxis/static/images/festival-placeholder.png",
+        "/static/images/festival-placeholder.png",
         "https://www.youtube.com/embed/wtOvDo1Mrh8?si=wFSIWqES72Fi3Fi0",
     )
     add_festival(
@@ -241,7 +241,7 @@ def populate():
         "2024-11-10",
         "2024-11-20",
         [a1, a3, a4],
-        "/OffAxis/static/images/festival-placeholder.png",
+        "/static/images/festival-placeholder.png",
         "https://www.youtube.com/embed/wtOvDo1Mrh8?si=wFSIWqES72Fi3Fi0",
     )
     add_festival(
@@ -250,7 +250,7 @@ def populate():
         "2024-10-05",
         "2024-10-16",
         [a2, a4, a5],
-        "/OffAxis/static/images/festival-placeholder.png",
+        "/static/images/festival-placeholder.png",
         "https://www.youtube.com/embed/wtOvDo1Mrh8?si=wFSIWqES72Fi3Fi0",
     )
 
