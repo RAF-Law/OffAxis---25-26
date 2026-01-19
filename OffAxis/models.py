@@ -3,6 +3,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
 from .helpers.stripe import create_product
+from django.core.files import File
 
 
 # Client will always be made when a user is made.
@@ -166,7 +167,7 @@ class Venue(models.Model):
     name = models.TextField(max_length=500)
     address = models.OneToOneField("Address", on_delete=models.CASCADE)
     description = models.TextField(max_length=500)
-    venue_picture = models.ImageField(upload_to="venues/", null=True, blank=True)
+    venue_picture = models.ImageField(upload_to="venues/", null=True, blank=True, max_length=300)
 
 
 class Ticket(models.Model):
