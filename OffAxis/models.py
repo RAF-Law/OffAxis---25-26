@@ -215,7 +215,7 @@ class Cart(models.Model):
     def set_reservation(self, token, expires_at):
         self.pretix_reservation_token = token
         self.pretix_reservation_expires_at = expires_at
-        self.save(update_fields=["pretix_reservation_token, pretix_reservation_expires_at"])
+        self.save(update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"])
 
 
     def clear_reservation(self):
