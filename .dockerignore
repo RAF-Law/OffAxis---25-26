@@ -5,7 +5,6 @@ __pycache__/
 *.pyd
 .env
 db.sqlite3
-media/
 staticfiles/
 venv/
 .idea/
