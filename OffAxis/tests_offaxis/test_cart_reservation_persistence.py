@@ -3,7 +3,7 @@
 from django.test import TestCase
 from django.utils import timezone
 from datetime import timedelta
-from offaxis.models import Cart
+from models.py import Cart
 
 
 class CartReservationPersistenceTests(TestCase):
