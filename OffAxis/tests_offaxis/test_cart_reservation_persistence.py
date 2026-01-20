@@ -3,7 +3,7 @@
 from django.test import TestCase
 from django.utils import timezone
 from datetime import timedelta
-from models.py import Cart
+from OffAxis.models import Cart
 
 
 class CartReservationPersistenceTests(TestCase):
