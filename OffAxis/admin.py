@@ -1,3 +1,4 @@
+from django.contrib.admin import AdminSite
 from django.contrib import admin
 from .models import (
     Artist,
@@ -12,6 +13,24 @@ from .models import (
 )
 from .forms import ArtistForm
 from django.utils.text import slugify
+
+
+class OffAxisAdminSite(AdminSite):
+    site_header = "Off Axis Admin"
+    index_template = "admin/index.html"
+
+    def index(self, request, extra_context=None):
+        context = {
+            "app_list": self.get_app_list(request),
+            "unapproved_artists": Artist.objects.filter(is_approved=False),
+            "approved_artists": Artist.objects.filter(is_approved=True),
+            "cms": CMS.objects.first(),
+            "recent_unapproved_artists": Artist.objects.filter(is_approved=False)
+                                                       .order_by("-user__date_joined")[:5],
+        }
+        if extra_context:
+            context.update(extra_context)
+        return super().index(request, extra_context=context)
 
 
 @admin.register(Artist)
@@ -79,6 +98,8 @@ class CreditTransactionAdmin(admin.ModelAdmin):
     search_fields = ("from_artist__user__username", "to_artist__user__username")
 
 
+admin_site = OffAxisAdminSite(name="OffAxisAdmin")
+admin.site = admin_site
 admin.site.register(Client)
 admin.site.register(SocialLink)
 admin.site.register(GenreTag)

@@ -6,18 +6,15 @@ from .models import (
     Ticket,
     GenreTag,
     SocialLink,
-    Cart,
     CartItem,
     ContactInformation,
     Festival,
-    Credit,
     CreditTransaction,
     CMS,
 )
 from .forms import (
     ClientForm,
     ContactInformationForm,
-    SocialLinkForm,
     GigForm,
     VenueForm,
     AddressForm,
@@ -33,24 +30,24 @@ from .helpers.stripe import CheckoutProduct, create_checkout_session
 from .helpers.stripe_webhook import handle_checkout_session_completed
 from django.urls import reverse
 from django.core.cache import cache
-from django.core.exceptions import ObjectDoesNotExist
 from django.utils.timezone import now
 import math
 from urllib.parse import urlencode, urlparse
 from django.contrib.auth import login
-from django.contrib import admin
 from django.conf import settings
-from django.contrib.auth import logout, authenticate
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.admin.views.decorators import staff_member_required
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-import json
 import stripe
 from .api.spotify_utils import get_artist_top_track
 import re
 from django.db.models import F
 import csv
+import json
+
 
 def components(request):
     return render(
@@ -343,19 +340,79 @@ def admin_logout_view(request):
     return redirect("/admin/login/?next=/admin/")
 
 
+@staff_member_required
+def admin_awaiting_approval_view(request):
+    artists = Artist.objects.all()
+    unapproved_artists = [artist for artist in artists if not artist.is_approved]
+    approved_artists = [artist for artist in artists if artist.is_approved]
+    context = {}
+    context["unapproved_artists"] = unapproved_artists
+    context["approved_artists"] = approved_artists
+    return render(request, "Off_Axis/awaiting_approval.html", context)
+
+
+@staff_member_required
+@require_POST
+def admin_toggle_artist_approval(request):
+    slug = request.POST.get("slug")
+    if not slug:
+        return JsonResponse({"error": "missing slug"}, status=400)
+
+    artist = get_object_or_404(Artist, slug=slug)
+    approve_val = request.POST.get("approve", "false")
+    artist.is_approved = approve_val in ("true", "True", "1", "on")
+    artist.save()
+    return JsonResponse({"success": True, "slug": artist.slug, "is_approved": artist.is_approved})
+
+
+@staff_member_required
+@require_POST
+def admin_toggle_artist_approvals_batch(request):
+    """
+    Expects JSON body: {"approvals": [{"slug": "<slug>", "approve": true}, ...]}
+    Applies all changes and returns {"success": True, "updated": [...]}
+    """
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+    except Exception:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    approvals = data.get("approvals")
+    if not isinstance(approvals, list):
+        return JsonResponse({"error": "Invalid payload"}, status=400)
+
+    slugs = [a.get("slug") for a in approvals if isinstance(a, dict) and "slug" in a]
+    artists = Artist.objects.filter(slug__in=slugs)
+    artist_map = {a.slug: a for a in artists}
+
+    updated = []
+    for item in approvals:
+        slug = item.get("slug")
+        approve = item.get("approve")
+        if slug in artist_map and isinstance(approve, bool):
+            artist = artist_map[slug]
+            artist.is_approved = approve
+            artist.save()
+            updated.append(slug)
+
+    return JsonResponse({"success": True, "updated": updated})
+
+
 def cart(request):
     """
     On POST request add a gig to the cart.
 
     The user can add a maximum of `settings.MAX_CART_ITEMS` items to the cart.
 
-    The user can add a maximum of `min(gig.tickets_available(), settings.MAX_CART_QUANTITY)` tickets to the cart for one gig.
+    The user can add a maximum of `min(gig.tickets_available(),
+    settings.MAX_CART_QUANTITY)` tickets to the cart for one gig.
 
     The request body should be:
     ```
     {
         "gig_id": <string> (required),
-        "quantity": <int> (required, >= 0 and <= settings.MAX_CART_QUANTITY) (optional if action is "remove"),
+        "quantity": <int> (required, >= 0 and <= settings.MAX_CART_QUANTITY)
+        (optional if action is "remove"),
         "action": "add" | "update" | "remove" (required)
     }
     ```

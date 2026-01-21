@@ -2,7 +2,6 @@ from OffAxis.models import Ticket
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.conf import settings
-import os
 
 
 def send_ticket_email(ticket: Ticket):
@@ -10,7 +9,7 @@ def send_ticket_email(ticket: Ticket):
         "ticket": ticket,
         "artist": ticket.gig.artist,
         "gig": ticket.gig,
-        "qr_code_src":"",
+        "qr_code_src": "",
     }
 
     # First, render the plain text content.

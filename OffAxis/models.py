@@ -3,7 +3,6 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
 from .helpers.stripe import create_product
-from django.core.files import File
 
 
 # Client will always be made when a user is made.
@@ -253,7 +252,8 @@ class CreditTransaction(models.Model):
     gig = models.ForeignKey("Gig", on_delete=models.Case, null=True)
 
     def __str__(self):
-        return f"{self.from_artist.user.username} supported {self.to_artist.user.username} with {self.amount} credits; Status: {self.status}"
+        return (f"{self.from_artist.user.username} supported"
+                f"{self.to_artist.user.username} with {self.amount} credits; Status: {self.status}")
 
 
 class CMS(models.Model):
@@ -266,4 +266,3 @@ class CMS(models.Model):
     artist_of_the_week = models.ForeignKey(
         "Artist", on_delete=models.CASCADE, null=True
     )
-

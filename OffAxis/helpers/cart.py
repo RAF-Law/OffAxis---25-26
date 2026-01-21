@@ -5,14 +5,19 @@ def get_or_create_cart(u=None, cart_id=None):
     """
     Gets or creates a cart for a user or cart_id.
 
-    If a user is provided, the cart will either be created or retrieved from the user's cart attribute.
-    If the cart_id is provided, the cart will either be retrieved from the database or created.
+    If a user is provided, the cart will either be
+    created or retrieved from the user's cart attribute.
 
-    If the user and cart_id is provided and the user has no cart, the cart will be taken from the cart_id and assigned to the user.
+    If the cart_id is provided, the cart will either
+    be retrieved from the database or created.
+
+    If the user and cart_id is provided and the user has no cart,
+    the cart will be taken from the cart_id and assigned to the user.
 
     If neither a user or cart_id is provided, a new cart will be created.
 
-    If the provided cart_id belongs to a user that is not the provided user (or the user is none), the cart_id will be ignored.
+    If the provided cart_id belongs to a user that is not
+    the provided user (or the user is none), the cart_id will be ignored.
 
     Returns the cart object.
     """
