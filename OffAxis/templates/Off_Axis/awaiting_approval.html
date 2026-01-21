@@ -1,0 +1,63 @@
+{% extends "Off_Axis/base.html" %}
+{% load static %}
+
+{% block import_block %}
+<link rel="stylesheet" href="{% static 'styles/awaiting_approval.css' %}">
+{% endblock %}
+
+{% block title_block %}Off Axis Gigs - Awaiting Approval{% endblock %}
+
+{% block body_block %}
+
+<div class="awaiting-approval-wrapper">
+    <div>
+        <h2>Artists Awaiting Approval</h2>
+        <ul class="artist-list">
+        {% for artist in unapproved_artists %}
+            <li class="artist-item">
+                <label class="artist-approve-label" for="artist-{{ artist.slug }}">
+                    <input
+                     type="checkbox"
+                     class="artist-approve-tickbox"
+                     data-slug="{{ artist.slug }}"
+                     id="artist-{{ artist.slug }}"
+                     name="artist-{{ artist.slug }}"
+                     autocomplete="off"
+                     {% if artist.is_approved %}checked{% endif %}
+                    />
+                    <span class="custom-checkbox" aria-hidden="true"></span>
+                </label>
+                <a class="artist-name" href="{% url 'artist' artist.slug %}">{{artist}}</a>
+            </li>
+        {% endfor %}    
+        </ul>
+    </div>
+
+    <div>
+        <h2>Approved Artists</h2>
+        <ul class="artist-list">
+        {% for artist in approved_artists %}
+            <li class="artist-item">
+                <label class="artist-approve-label" for="artist-{{ artist.slug }}">
+                    <input
+                     type="checkbox"
+                     class="artist-approve-tickbox"
+                     data-slug="{{ artist.slug }}"
+                     id="artist-{{ artist.slug }}"
+                     name="artist-{{ artist.slug }}"
+                      autocomplete="off"
+                     {% if artist.is_approved %}checked{% endif %}
+                    />
+                    <span class="custom-checkbox" aria-hidden="true"></span>
+                </label>
+                <a class="artist-name" href="{% url 'artist' artist.slug %}">{{artist}}</a>
+            </li>
+        {% endfor %}    
+        </ul>
+    </div>
+
+    <div id="awaiting-approval-actions" class="mt-4"></div>
+</div>
+    
+<script src="{% static 'scripts/artist_approve_tickbox.js' %}"></script>
+{% endblock %}

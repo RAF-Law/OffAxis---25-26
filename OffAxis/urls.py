@@ -26,6 +26,11 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("login-redirect/", views.login_redirect_view, name="login_redirect"),
     path("admin/logout/", views.admin_logout_view),
+    path("api/toggle-artist-approval/", views.admin_toggle_artist_approval,
+         name="admin_toggle_artist_approval"),
+    path("api/toggle-artist-approvals-batch/", views.admin_toggle_artist_approvals_batch,
+         name="admin_toggle_artist_approvals_batch"),
+    path("awaiting-approval/", views.admin_awaiting_approval_view, name="awaiting_approval"),
     path("", views.index, name="index"),
     path("components", views.components, name="components"),
     path("approve_artist/<slug:slug>/", views.approve_artist, name="approve_artist"),
@@ -114,5 +119,3 @@ urlpatterns = [
     path("accept_support/<int:id>", views.accept_support, name="accept_support"),
     path("Reject_support/<int:id>", views.reject_support, name="reject_support"),
 ]
-
-

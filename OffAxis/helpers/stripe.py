@@ -12,7 +12,10 @@ def create_product(
     Create a product in Stripe
 
     name: name of the product
-    price: price of the product in the currency specified in settings.STRIPE_CURRENCY_CODE, a decimal value 1.23 = £1.23
+
+    price: price of the product in the currency specified
+    in settings.STRIPE_CURRENCY_CODE, a decimal value 1.23 = £1.23
+
     description?: description of the product
     url?: url of the product
 
@@ -51,10 +54,16 @@ def update_product(
     Update a product in Stripe
 
     product_id: the id of the product to update
+
     name?: name of the product
-    price?: price of the product in the currency specified in settings.STRIPE_CURRENCY_CODE, a decimal value 1.23 = £1.23
+
+    price?: price of the product in the currency specified in
+
+    settings.STRIPE_CURRENCY_CODE, a decimal value 1.23 = £1.23
     description?: description of the product
+
     url?: url of the product
+
     is_active?: whether the product is active
 
     returns: the product object updated in Stripe

@@ -3,16 +3,17 @@ import django
 import stripe
 from django.utils.dateparse import parse_datetime
 from django.core.files.images import ImageFile
+from OffAxis.models import (Artist, Client, User, Gig, Venue,
+                            GenreTag, Address, Festival, Credit, CMS)  # noqa: E402
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")
 django.setup()
 
 # fmt: off
-from OffAxis.models import (Artist, Client, User, Gig, Venue, SocialLink, GenreTag, Address, Festival, Credit, CMS)  # noqa: E402
-from django.conf import settings  # noqa: E402
+# noqa: E402
 # fmt: on
 
-stripe.api_key = os.getenv("STRIPE_SECRET_KEY","placeholderagain")
+stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "placeholderagain")
 
 
 def populate():
@@ -94,12 +95,14 @@ def populate():
     v1 = add_venue(
         "The Blue Note",
         "A venue in Columbia, MO",
-        "https://www.glasgowworld.com/jpim-static/image/2024/03/12/9/06/GettyImages-464461345.jpg.jpg?crop=3:2,smart&trim=&width=1200&auto=webp&quality=75",
+        ("https://www.glasgowworld.com/jpim-static/image/2024/03/12/9/06/"
+         "GettyImages-464461345.jpg.jpg?crop=3:2,smart&trim=&width=1200&auto=webp&quality=75"),
     )
     v2 = add_venue(
         "The Hydro",
         "A venue in Glasgow, Scotland",
-        "https://www.glasgowworld.com/jpim-static/image/2024/03/12/9/06/GettyImages-464461345.jpg.jpg?crop=3:2,smart&trim=&width=1200&auto=webp&quality=75",
+        ("https://www.glasgowworld.com/jpim-static/image/2024/03/12/9/06/"
+         "GettyImages-464461345.jpg.jpg?crop=3:2,smart&trim=&width=1200&auto=webp&quality=75"),
     )
 
     gigs = Gig.objects.all()
@@ -228,7 +231,8 @@ def populate():
 
     add_festival(
         "Sound Of Belfast",
-        "Sound of Belfast is an annual festival celebrating new music talent and creativity from across Northern Ireland.",
+        ("Sound of Belfast is an annual festival celebrating new"
+         " music talent and creativity from across Northern Ireland."),
         "2024-11-25",
         "2024-11-01",
         [a1, a2, a3],
@@ -237,7 +241,8 @@ def populate():
     )
     add_festival(
         "Output",
-        "Output festival is Ireland’s biggest one-day music conference, taking place on Tuesday 12 November 2024 to coincide with",
+        ("Output festival is Ireland’s biggest one-day music conference,"
+         " taking place on Tuesday 12 November 2024 to coincide with"),
         "2024-11-10",
         "2024-11-20",
         [a1, a3, a4],

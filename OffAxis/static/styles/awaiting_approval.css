@@ -1,0 +1,100 @@
+.artist-list { list-style: none; padding: 0; margin: 0; }
+.artist-item { margin: 8px 0; }
+
+
+.awaiting-approval-wrapper {
+    padding: 24px;
+    padding-top: 48px;
+    box-sizing: border-box;
+}
+
+
+
+.artist-approve-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    color: #111827;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 8px;
+    transition: background .12s ease;
+}
+.artist-approve-label:hover { background: rgba(15,23,42,0.03); }
+
+
+.artist-approve-tickbox {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+
+.custom-checkbox {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 2px solid #e5e7eb;
+    background: #ffffff;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    display: inline-block;
+    position: relative;
+    transition: background .12s ease, border-color .12s ease, transform .06s ease;
+}
+
+
+.artist-approve-tickbox:checked + .custom-checkbox {
+    background: linear-gradient(180deg,#2c7be5,#1e6ed1);
+    border-color: #1e6ed1;
+}
+
+
+.artist-approve-tickbox:checked + .custom-checkbox::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 3px;
+    width: 6px;
+    height: 11px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+
+.artist-name {
+    display: inline-block;
+    margin-left: 4px;
+    color: #e5e7eb;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+
+.artist-name:visited {
+    color: #e5e7eb;
+}
+
+
+.artist-name:hover,
+.artist-name:focus {
+    color: #ffffff;
+    text-decoration: underline;
+    outline: none;
+}
+
+
+.artist-approve-tickbox:focus + .custom-checkbox {
+    box-shadow: 0 0 0 4px rgba(44,123,229,0.14);
+}
+
+
+@media (max-width: 480px) {
+    .custom-checkbox { width:18px; height:18px; }
+    .artist-name { font-size: 14px; }
+}
