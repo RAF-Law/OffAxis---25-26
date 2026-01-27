@@ -822,7 +822,7 @@ def stripe_webhook(request):
 
 
 def scan_tickets(request):
-    if not request.user.is_authenticated or not request.user.artist:
+    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
 
     context = {
@@ -834,7 +834,7 @@ def scan_tickets(request):
 
 
 def ticket_scanner(request, id):
-    if not request.user.is_authenticated or not request.user.artist:
+    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
 
     gig = Gig.objects.filter(artist=request.user.artist, id=id).first()
@@ -848,7 +848,7 @@ def ticket_scanner(request, id):
 
 @csrf_exempt
 def scan_ticket_api(request, code):
-    if not request.user.is_authenticated or not request.user.artist:
+    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
 
     if request.method != "POST":
