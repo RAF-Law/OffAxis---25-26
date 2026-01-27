@@ -178,7 +178,6 @@ def artist_view(request, slug):
 
 def register(request):
     client_form = ClientForm()
-    is_artist = request.POST.get("isArtist") == "True"
 
     if request.method == "POST":
         client_form = ClientForm(request.POST)
@@ -186,12 +185,6 @@ def register(request):
             try:
                 client = client_form.save()
                 login(request, client.user)
-
-                if is_artist:
-                    print("Creating artist")
-                    artist = Artist.objects.create(user=client.user)
-                    artist.save()
-                    return redirect("add_social_link", slug=artist.slug)
 
                 return redirect("/")
 
@@ -234,7 +227,7 @@ def gig(request, artist, id):
 def login_redirect_view(request):
     if request.user.is_staff:
         return redirect("/admin/")
-    elif hasattr(request.user, "artist"):
+    elif hasattr(request.user, "artist") and request.user.artist.is_approved:
         return redirect(reverse("artist", args=[request.user.artist.slug]))
     else:
         return redirect("/")
