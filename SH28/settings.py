@@ -186,3 +186,10 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = "sh20.team.offaxis@gmail.com"
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
+
+# Pretix Integration (Read-only catalogue and reservations handled later)
+PRETIX_BASE_URL = os.environ.get("PRETIX_BASE_URL", "").rstrip("/")
+PRETIX_API_TOKEN = os.environ.get("PRETIX_API_TOKEN", "")
+PRETIX_ORGANIZER = os.environ.get("PRETIX_ORGANIZER", "")
+PRETIX_EVENT = os.environ.get("PRETIX_EVENT", "")
+
