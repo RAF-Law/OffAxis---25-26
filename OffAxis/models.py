@@ -121,6 +121,11 @@ class Gig(models.Model):
     gig_picture = models.ImageField(upload_to="gigs/", null=True, blank=True)
     is_approved = models.BooleanField(default=False)
     stripe_product_id = models.TextField(max_length=256, null=True, blank=True)
+
+    # Pretix Mappings
+    pretix_item_id = models.IntegerField(null=True, blank=True)
+    pretix_variation_id = models.IntegerField(null=True, blank=True)
+
     is_closed = models.BooleanField(default=False)
 
     def tickets(self):
@@ -167,7 +172,9 @@ class Venue(models.Model):
     name = models.TextField(max_length=500)
     address = models.OneToOneField("Address", on_delete=models.CASCADE)
     description = models.TextField(max_length=500)
-    venue_picture = models.ImageField(upload_to="venues/", null=True, blank=True, max_length=300)
+    venue_picture = models.ImageField(
+        upload_to="venues/", null=True, blank=True, max_length=300
+    )
 
 
 class Ticket(models.Model):
@@ -199,26 +206,23 @@ class Address(models.Model):
 class Cart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    pretix_reservation_token = models.CharField(
-        max_length=255,
-        blank=True,
-        null=True
-    )
+    pretix_reservation_token = models.CharField(max_length=255, blank=True, null=True)
 
-    pretix_reservation_expires_at = models.DateTimeField(
-        blank=True,
-        null=True
-    )
+    pretix_reservation_expires_at = models.DateTimeField(blank=True, null=True)
 
     def set_reservation(self, token, expires_at):
         self.pretix_reservation_token = token
         self.pretix_reservation_expires_at = expires_at
-        self.save(update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"])
+        self.save(
+            update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"]
+        )
 
     def clear_reservation(self):
         self.pretix_reservation_token = None
         self.pretix_reservation_expires_at = None
-        self.save(update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"])
+        self.save(
+            update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"]
+        )
 
     def reservation_expired(self):
         if not self.pretix_reservation_expires_at:
@@ -279,8 +283,10 @@ class CreditTransaction(models.Model):
     gig = models.ForeignKey("Gig", on_delete=models.Case, null=True)
 
     def __str__(self):
-        return (f"{self.from_artist.user.username} supported"
-                f"{self.to_artist.user.username} with {self.amount} credits; Status: {self.status}")
+        return (
+            f"{self.from_artist.user.username} supported"
+            f"{self.to_artist.user.username} with {self.amount} credits; Status: {self.status}"
+        )
 
 
 class CMS(models.Model):

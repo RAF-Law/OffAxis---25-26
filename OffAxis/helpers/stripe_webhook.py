@@ -47,6 +47,9 @@ def handle_checkout_session_completed(event):
         if user is None:
             print("Could not find client for user", user.email)
 
+    if user and user.cart:
+        user.cart.clear_reservation()
+
     for item in line_items:
         gig = Gig.objects.filter(stripe_product_id=item.price.product).first()
         if gig is None:
