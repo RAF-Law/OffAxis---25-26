@@ -238,6 +238,20 @@ def login_redirect_view(request):
         return redirect(reverse("artist", args=[request.user.artist.slug]))
     else:
         return redirect("/")
+    
+@login_required
+def become_artist(request):
+    user = request.user
+
+    if hasattr(user, "artist") and user.artist.is_approved:
+        return redirect("artist", slug=user.artist.slug)
+
+    if request.method == "POST":
+        artist, _ = Artist.objects.get_or_create(user=user)
+        return redirect("add_social_link", slug=artist.slug)
+
+    return render(request, "registration/become_artist.html")
+
 
 
 @login_required
