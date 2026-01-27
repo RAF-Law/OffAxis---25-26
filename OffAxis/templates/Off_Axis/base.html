@@ -50,6 +50,13 @@
                                 <a href="{% url 'scan_tickets' %}">Scan Tickets</a>
                             </li>
                         {% endif %}
+
+                        {% if user.is_authenticated and not user.artist %}
+                            <li>
+                                <a href="{% url 'become_artist' %}">Apply as Artist</a>
+                            </li>
+                        {% endif %}
+
                         <li>
                             <a href="{% url 'cart' %}">
                                 <img src="{% static 'icons/shopping-cart.svg' %}"
