@@ -88,6 +88,45 @@
                 </tr>
             </table>
             <p class="gig-page__description">{{ gig.description }}</p>
+            
+            {# Pretix Ticket Catalogue #}
+            <div class="gig-page__pretix-tickets">
+                <h2>Ticket Options</h2>
+                {% if pretix_enabled == False %}
+                    <p style="opacity:0.7;"><em>Pretix not configured on this environment yet.</em></p>
+                {% endif %}
+                
+                {% if pretix_error %}
+                    <p style="opacity:0.7;">Ticket options are currently unavailable: {{ pretix_error }}</p>
+                {% endif %}
+                
+                {% if pretix_ticket_options %}
+                <ul>
+                    {% for t in pretix_ticket_options %}
+                    {% if t.active %}
+                    <li>
+                        <strong>{{ t.item_name }}</strong>
+                        {% if t.variation_name %}
+                        - {{ t.variation_name}}
+                        {% endif %}
+                        {% if t.price %}
+                        - £{{ t.price }}
+                        {% endif %}
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                </ul>
+                <p style="opacity:0.7;">
+                    (Note: Add-to-Cart is still using the existing single-price flow this sprint.)
+                </p>
+            {% else %}
+                <p style="opacity:0.7;">No ticket options currently listed.</p>
+            {% endif %}
+        </div>
+            
+            
+            
+            
             <form class="gig-page__form" action="/cart/" method="post">
                 <div class="gig-page__form__quantity">
                     {% include "components/label.html" with variant="dark" required="true" for="quantity" size="lg" text="Quantity" %}
