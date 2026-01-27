@@ -169,3 +169,8 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+.DS_Store
+OffAxis/.DS_Store
+OffAxis/static/.DS_Store
+media/
