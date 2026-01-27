@@ -3,9 +3,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
 from .helpers.stripe import create_product
-from django.core.files import File
 from django.utils import timezone
-
 
 
 # Client will always be made when a user is made.
@@ -209,7 +207,7 @@ class Cart(models.Model):
 
     pretix_reservation_expires_at = models.DateTimeField(
         blank=True,
-        null=True 
+        null=True
     )
 
     def set_reservation(self, token, expires_at):
@@ -220,12 +218,12 @@ class Cart(models.Model):
 
     def clear_reservation(self):
         self.pretix_reservation_token = None
-        self.pretix_reservation_expires_at = None 
+        self.pretix_reservation_expires_at = None
         self.save(update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"])
 
     def reservation_expired(self):
         if not self.pretix_reservation_expires_at:
-            return True 
+            return True
         return timezone.now() >= self.pretix_reservation_expires_at
 
 class CartItem(models.Model):
