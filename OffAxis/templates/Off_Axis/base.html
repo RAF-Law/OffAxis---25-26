@@ -62,7 +62,7 @@
                                 {% if user.artist %}
                                     <a href="{% url 'artist' slug=user.artist.slug %}">{{ user.username }}</a>
                                 {% else %}
-                                    <a>{{ user.username }}</a>
+                                    <a href="{% url 'become_artist' %}">{{ user.username }}</a>
                                 {% endif %}
                             </li>
                             <li>
