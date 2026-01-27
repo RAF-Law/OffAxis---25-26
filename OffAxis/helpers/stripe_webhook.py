@@ -1,4 +1,4 @@
-from OffAxis.models import Gig, Ticket, User, Client
+from OffAxis.models import Gig, Ticket, User, Client, Cart
 import stripe
 import qrcode
 from django.core.files.base import ContentFile
@@ -46,7 +46,10 @@ def handle_checkout_session_completed(event):
         user = Client.objects.filter(user=user).first()
         if user is None:
             print("Could not find client for user", user.email)
-
+    
+    if user and user.cart:
+        user.cart.clear_reservation()
+        
     for item in line_items:
         gig = Gig.objects.filter(stripe_product_id=item.price.product).first()
         if gig is None:

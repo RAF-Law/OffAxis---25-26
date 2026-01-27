@@ -24,6 +24,7 @@ from django.http.response import (
     HttpResponseNotAllowed,
     HttpResponseForbidden,
 )
+from OffAxis.helpers.pretix_reservation import reserve_cart_in_pretix, PretixReservationError
 from django.http import QueryDict
 from .helpers.cart import get_or_create_cart
 from .helpers.stripe import CheckoutProduct, create_checkout_session
@@ -564,11 +565,16 @@ def checkout(request):
 
     if not cart_items.exists():
         return redirect(reverse("cart") + "?error=Cart is empty")
-
     products = [
         CheckoutProduct(item.gig.stripe_product_id, item.quantity)
         for item in cart_items
     ]
+    try:
+        reserve_cart_in_pretix(cart)
+    except PretixReservationError as e:
+        from django.contrib import messages
+        messages.error(request, f"Could not reserve tickets: {e}")
+        return redirect("cart")
     session = create_checkout_session(
         products, request.user.email if request.user.is_authenticated else None
     )

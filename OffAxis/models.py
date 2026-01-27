@@ -121,6 +121,11 @@ class Gig(models.Model):
     gig_picture = models.ImageField(upload_to="gigs/", null=True, blank=True)
     is_approved = models.BooleanField(default=False)
     stripe_product_id = models.TextField(max_length=256, null=True, blank=True)
+    
+    # Pretix Mappings
+    pretix_item_id = models.IntegerField(null=True, blank=True)
+    pretix_variation_id = models.IntegerField(null=True, blank=True)
+    
     is_closed = models.BooleanField(default=False)
 
     def tickets(self):
