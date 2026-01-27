@@ -215,7 +215,6 @@ class Cart(models.Model):
         self.pretix_reservation_expires_at = expires_at
         self.save(update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"])
 
-
     def clear_reservation(self):
         self.pretix_reservation_token = None
         self.pretix_reservation_expires_at = None
@@ -225,6 +224,7 @@ class Cart(models.Model):
         if not self.pretix_reservation_expires_at:
             return True
         return timezone.now() >= self.pretix_reservation_expires_at
+
 
 class CartItem(models.Model):
     cart = models.ForeignKey("Cart", on_delete=models.CASCADE)
