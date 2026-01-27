@@ -24,7 +24,10 @@ from django.http.response import (
     HttpResponseNotAllowed,
     HttpResponseForbidden,
 )
-from OffAxis.helpers.pretix_reservation import reserve_cart_in_pretix, PretixReservationError
+from OffAxis.helpers.pretix_reservation import (
+    reserve_cart_in_pretix,
+    PretixReservationError,
+)
 from django.http import QueryDict
 from .helpers.cart import get_or_create_cart
 from .helpers.stripe import CheckoutProduct, create_checkout_session
@@ -51,6 +54,7 @@ import json
 
 
 from OffAxis.helpers.pretix_catalogue import PretixCatalogue, PretixCatalogueError
+
 
 def components(request):
     return render(
@@ -230,25 +234,27 @@ def gig(request, artist, id):
     context["gig"] = gig
     context["tickets_sold"] = context["gig"].tickets_sold()
     context["capacity_last_few"] = context["gig"].capacity * 0.9
-    
+
     # Pretix ticket options
-    pretix_enabled = all([
-        getattr(settings, "PRETIX_BASE_URL", ""),
-        getattr(settings, "PRETIX_API_TOKEN", ""),
-        getattr(settings, "PRETIX_ORGANIZER", ""),
-        getattr(settings, "PRETIX_EVENT", ""),
-    ])
-    
+    pretix_enabled = all(
+        [
+            getattr(settings, "PRETIX_BASE_URL", ""),
+            getattr(settings, "PRETIX_API_TOKEN", ""),
+            getattr(settings, "PRETIX_ORGANIZER", ""),
+            getattr(settings, "PRETIX_EVENT", ""),
+        ]
+    )
+
     context["pretix_enabled"] = pretix_enabled
-    context["pretix_ticket_options"]= []
+    context["pretix_ticket_options"] = []
     context["pretix_error"] = None
-    
+
     if pretix_enabled:
         try:
             context["pretix_ticket_options"] = PretixCatalogue().list_ticket_options()
         except PretixCatalogueError as e:
             context["pretix_error"] = str(e)
-        
+
     return render(request, "Off_Axis/gig.html", context)
 
 
@@ -383,7 +389,9 @@ def admin_toggle_artist_approval(request):
     approve_val = request.POST.get("approve", "false")
     artist.is_approved = approve_val in ("true", "True", "1", "on")
     artist.save()
-    return JsonResponse({"success": True, "slug": artist.slug, "is_approved": artist.is_approved})
+    return JsonResponse(
+        {"success": True, "slug": artist.slug, "is_approved": artist.is_approved}
+    )
 
 
 @staff_member_required
@@ -573,6 +581,7 @@ def checkout(request):
         reserve_cart_in_pretix(cart)
     except PretixReservationError as e:
         from django.contrib import messages
+
         messages.error(request, f"Could not reserve tickets: {e}")
         return redirect("cart")
     session = create_checkout_session(
@@ -580,6 +589,7 @@ def checkout(request):
     )
 
     return redirect(session.url)
+
 
 def checkout_completed(request):
     context = {
