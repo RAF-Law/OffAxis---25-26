@@ -260,6 +260,64 @@ def login_redirect_view(request):
         return redirect("/")
     
 @login_required
+def client_profile(request):
+    
+    if hasattr(request.user, "artist") and request.user.artist.is_approved:
+        return redirect("artist", slug=request.user.artist.slug)
+
+    artist = getattr(request.user, "artist", None)
+    
+    genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
+    favorite_genres = []
+    if hasattr(request.user, "client"):
+        favorite_genres = request.user.client.favorite_genres.all()
+
+    genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
+    return render(
+        request,
+        "Off_Axis/client_profile.html",
+        {
+            "artist": artist,
+            "favorite_genres": favorite_genres,
+            "genre_options": genre_options,
+        },
+    )
+    
+@login_required
+def add_favorite_genre(request):
+    if request.method == "POST":
+        genre_tag = request.POST.get("genre")
+        if not genre_tag:
+            return JsonResponse({"error": "No genre provided"}, status=400)
+
+        if not hasattr(request.user, "client"):
+            return JsonResponse({"error": "user is not a client"}, status=403)
+
+        client = request.user.client
+        genre, _ = GenreTag.objects.get_or_create(tag=genre_tag)
+        client.favorite_genres.add(genre)
+        client.save()
+
+        return JsonResponse({"success": True, "tag": genre.tag})
+
+    return JsonResponse({"error": "Invalid request"}, status=400)
+
+@login_required
+def clear_favorite_genres(request):
+    if request.method == "POST":
+        if not hasattr(request.user, "client"):
+            return JsonResponse({"error": "user is not a client"}, status=403)
+
+        client = request.user.client
+        client.favorite_genres.clear()
+
+        return JsonResponse({"success": True})
+
+    return JsonResponse({"error": "Invalid request"}, status=400)
+
+
+        
+@login_required
 def become_artist(request):
     user = request.user
 
