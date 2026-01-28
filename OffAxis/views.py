@@ -260,6 +260,16 @@ def login_redirect_view(request):
         return redirect("/")
     
 @login_required
+def client_profile(request):
+    
+    if hasattr(request.user, "artist") and request.user.artist.is_approved:
+        return redirect("artist", slug=request.user.artist.slug)
+
+    artist = getattr(request.user, "artist", None)
+
+    return render(request, "Off_Axis/client_profile.html", {"artist": artist,},)
+    
+@login_required
 def become_artist(request):
     user = request.user
 

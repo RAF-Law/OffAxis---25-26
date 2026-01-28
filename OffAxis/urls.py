@@ -119,4 +119,6 @@ urlpatterns = [
     path("accept_support/<int:id>", views.accept_support, name="accept_support"),
     path("Reject_support/<int:id>", views.reject_support, name="reject_support"),
     path("become-artist/", views.become_artist, name="become_artist"),
+    path("profile/", views.client_profile, name="client_profile"),
+
 ]

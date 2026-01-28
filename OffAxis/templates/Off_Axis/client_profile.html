@@ -1,0 +1,35 @@
+{% extends 'Off_Axis/base.html' %}
+{% load static %}
+
+{% block title_block %}
+  Off Axis Gigs - Profile
+{% endblock %}
+
+{% block import_block %}
+  <link rel="stylesheet" href="{% static 'styles/auth.css' %}" />
+{% endblock %}
+
+{% block body_block %}
+  <section class="register">
+    <h1>My Profile</h1>
+
+    <div class="auth-form">
+      <div class="input-group">
+        <p><strong>Username:</strong> {{ user.username }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+
+        {% if artist and not artist.is_approved %}
+          <p><strong>Artist application:</strong> Pending approval</p>
+        {% else %}
+          <p><strong>Artist status:</strong> Not applied</p>
+        {% endif %}
+      </div>
+
+      <div class="button-group">
+        {% if not artist %}
+          <a href="{% url 'become_artist' %}" class="btn btn-primary btn-lg">Apply as Artist</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock %}
