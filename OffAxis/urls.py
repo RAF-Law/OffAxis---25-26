@@ -120,5 +120,8 @@ urlpatterns = [
     path("Reject_support/<int:id>", views.reject_support, name="reject_support"),
     path("become-artist/", views.become_artist, name="become_artist"),
     path("profile/", views.client_profile, name="client_profile"),
+    path("add-favorite-genre/", views.add_favorite_genre, name="add_favorite_genre"),
+    path("clear-favorite-genres/", views.clear_favorite_genres, name="clear_favorite_genres"),
+
 
 ]

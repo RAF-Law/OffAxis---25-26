@@ -10,6 +10,7 @@ from django.utils import timezone
 class Client(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     cart = models.OneToOneField("Cart", null=True, on_delete=models.CASCADE)
+    favorite_genres = models.ManyToManyField("GenreTag", blank=True)
     billing_info = models.CharField(
         max_length=100, blank=True
     )  # This will need to change to link to a billing model.

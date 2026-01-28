@@ -23,13 +23,94 @@
         {% else %}
           <p><strong>Artist status:</strong> Not applied</p>
         {% endif %}
-      </div>
+    </div>
+
+    <div class="genres-container">
+        <h3>Favorite Genres</h3>
+
+        {% if favorite_genres %}
+            <div class="genre-list">
+                {% for genre in favorite_genres %}
+                    <span class="genre-tag">{{ genre.tag }}</span>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty">No genres available</p>
+        {% endif %}
+    </div>
+
+
+    <div class="add-genre">
+        <label for="genre">Add Genre:</label>
+            {% include "components/input.html" with id="genre" name="genre" type="select" variant="dark" size="md" options=genre_options %}
+            {% include "components/button.html" with id="add-genre-button" type="button" variant="primary" text="Add" size="sm" %}
+            {% include "components/button.html" with id="clear-genres-button" type="button" variant="secondary" text="Clear" size="sm" %}
+    </div>
+
+    <script>
+    document.getElementById("add-genre-button").addEventListener("click", async function() {
+        const select = document.getElementById("genre");
+        const genre = select.value;
+
+        const res = await fetch("{% url 'add_favorite_genre' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+            body: "genre=" + encodeURIComponent(genre),
+        });
+
+        const data = await res.json();
+        if (!data.success) return;
+
+        const emptyText = document.querySelector(".genres-container .empty");
+        if (emptyText) emptyText.remove();
+
+        const list = document.querySelector(".genre-list");
+        if (list) {
+            const span = document.createElement("span");
+            span.className = "genre-tag";
+            span.textContent = data.tag;
+            list.appendChild(span);
+        }
+    });
+    </script>
+
+    <script>
+    document.getElementById("clear-genres-button").addEventListener("click", async function() {
+        const res = await fetch("{% url 'clear_favorite_genres' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+        });
+
+        const data = await res.json();
+        if (!data.success) return;
+
+        const list = document.querySelector(".genre-list");
+        if (list) list.innerHTML = "";
+
+        const container = document.querySelector(".genres-container");
+        if (container && !container.querySelector(".empty")) {
+            const p = document.createElement("p");
+            p.className = "empty";
+            p.textContent = "No genres available";
+            container.appendChild(p);
+        }
+    });
+    </script>
+
+    
+
+
 
       <div class="button-group">
         {% if not artist %}
           <a href="{% url 'become_artist' %}" class="btn btn-primary btn-lg">Apply as Artist</a>
         {% endif %}
       </div>
-    </div>
   </section>
 {% endblock %}
