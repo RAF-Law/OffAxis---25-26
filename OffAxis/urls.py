@@ -122,6 +122,7 @@ urlpatterns = [
     path("profile/", views.client_profile, name="client_profile"),
     path("add-favorite-genre/", views.add_favorite_genre, name="add_favorite_genre"),
     path("clear-favorite-genres/", views.clear_favorite_genres, name="clear_favorite_genres"),
+    path("my-tickets/", views.my_tickets, name="my_tickets"),
 
 
 ]
