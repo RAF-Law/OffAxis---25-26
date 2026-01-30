@@ -260,6 +260,15 @@ def login_redirect_view(request):
         return redirect("/")
     
 @login_required
+def my_tickets(request):
+    if not hasattr(request.user, "client"):
+        return HttpResponseForbidden()
+
+    tickets = Ticket.objects.filter(user=request.user.client).order_by("-created_at")
+
+    return render(request, "Off_Axis/my_tickets.html", {"tickets": tickets},)
+    
+@login_required
 def client_profile(request):
     
     if hasattr(request.user, "artist") and request.user.artist.is_approved:
@@ -273,15 +282,7 @@ def client_profile(request):
         favorite_genres = request.user.client.favorite_genres.all()
 
     genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
-    return render(
-        request,
-        "Off_Axis/client_profile.html",
-        {
-            "artist": artist,
-            "favorite_genres": favorite_genres,
-            "genre_options": genre_options,
-        },
-    )
+    return render(request, "Off_Axis/client_profile.html", {"artist": artist, "favorite_genres": favorite_genres, "genre_options": genre_options, },)
     
 @login_required
 def add_favorite_genre(request):
@@ -295,8 +296,10 @@ def add_favorite_genre(request):
 
         client = request.user.client
         genre, _ = GenreTag.objects.get_or_create(tag=genre_tag)
+        if client.favorite_genres.filter(tag=genre_tag).exists():
+            return JsonResponse({"success": False, "error": "already_exists"})
+
         client.favorite_genres.add(genre)
-        client.save()
 
         return JsonResponse({"success": True, "tag": genre.tag})
 

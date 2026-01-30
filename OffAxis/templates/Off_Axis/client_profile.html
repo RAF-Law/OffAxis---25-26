@@ -23,20 +23,15 @@
         {% else %}
           <p><strong>Artist status:</strong> Not applied</p>
         {% endif %}
-    </div>
-
-    <div class="genres-container">
-        <h3>Favorite Genres</h3>
-
-        {% if favorite_genres %}
-            <div class="genre-list">
+        <p id="favorite-genres-line"><strong>Favorite genres:</strong>
+            {% if favorite_genres %}
                 {% for genre in favorite_genres %}
-                    <span class="genre-tag">{{ genre.tag }}</span>
+                    {{ genre.tag }}{% if not forloop.last %}, {% endif %}
                 {% endfor %}
-            </div>
-        {% else %}
-            <p class="empty">No genres available</p>
-        {% endif %}
+            {% else %}
+                No favourite genres.
+            {% endif %}
+        </p>
     </div>
 
 
@@ -48,37 +43,35 @@
     </div>
 
     <script>
-    document.getElementById("add-genre-button").addEventListener("click", async function() {
+        document.getElementById("add-genre-button").addEventListener("click", async function() {
         const select = document.getElementById("genre");
         const genre = select.value;
 
         const res = await fetch("{% url 'add_favorite_genre' %}", {
-        method: "POST",
-        headers: {
-            "X-CSRFToken": "{{ csrf_token }}",
-            "Content-Type": "application/x-www-form-urlencoded",
-        },
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
             body: "genre=" + encodeURIComponent(genre),
         });
 
         const data = await res.json();
         if (!data.success) return;
 
-        const emptyText = document.querySelector(".genres-container .empty");
-        if (emptyText) emptyText.remove();
+        const line = document.getElementById("favorite-genres-line");
+        const current = line.innerText.replace("Favorite genres:", "").trim();
 
-        const list = document.querySelector(".genre-list");
-        if (list) {
-            const span = document.createElement("span");
-            span.className = "genre-tag";
-            span.textContent = data.tag;
-            list.appendChild(span);
+        if (current === "No favourite genres." || current === "") {
+            line.innerHTML = "<strong>Favorite genres:</strong> " + data.tag;
+        } else {
+            line.innerHTML = "<strong>Favorite genres:</strong> " + current + ", " + data.tag;
         }
-    });
+        });
     </script>
 
     <script>
-    document.getElementById("clear-genres-button").addEventListener("click", async function() {
+        document.getElementById("clear-genres-button").addEventListener("click", async function() {
         const res = await fetch("{% url 'clear_favorite_genres' %}", {
             method: "POST",
             headers: {
@@ -90,27 +83,21 @@
         const data = await res.json();
         if (!data.success) return;
 
-        const list = document.querySelector(".genre-list");
-        if (list) list.innerHTML = "";
-
-        const container = document.querySelector(".genres-container");
-        if (container && !container.querySelector(".empty")) {
-            const p = document.createElement("p");
-            p.className = "empty";
-            p.textContent = "No genres available";
-            container.appendChild(p);
-        }
+        const line = document.getElementById("favorite-genres-line");
+        line.innerHTML = "<strong>Favorite genres:</strong> No favourite genres.";
     });
     </script>
+
 
     
 
 
 
       <div class="button-group">
-        {% if not artist %}
+        <a href="{% url 'my_tickets' %}" class="btn btn-primary btn-lg">My Tickets</a>
+        {% comment %} {% if not artist %}
           <a href="{% url 'become_artist' %}" class="btn btn-primary btn-lg">Apply as Artist</a>
-        {% endif %}
+        {% endif %} {% endcomment %}
       </div>
   </section>
 {% endblock %}

@@ -45,7 +45,7 @@
                             <a href={% url 'admin:index' %}>Admin</a>
                         {% endif %}
                         </li>
-                        {% if user.artist %}
+                        {% if user.artist and user.artist.is_approved %}
                             <li>
                                 <a href="{% url 'scan_tickets' %}">Scan Tickets</a>
                             </li>
@@ -66,7 +66,7 @@
                         </li>
                         {% if user.is_authenticated %}
                             <li>
-                                {% if user.artist %}
+                                {% if user.artist and user.artist.is_approved %}
                                     <a href="{% url 'artist' slug=user.artist.slug %}">{{ user.username }}</a>
                                 {% else %}
                                     <a href="{% url 'client_profile' %}">{{ user.username }}</a>
