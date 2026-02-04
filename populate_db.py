@@ -1,13 +1,16 @@
 import os
 import django
 import stripe
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")
+django.setup()
+
 from django.utils.dateparse import parse_datetime
 from django.core.files.images import ImageFile
 from OffAxis.models import (Artist, Client, User, Gig, Venue,
                             GenreTag, Address, Festival, Credit, CMS)  # noqa: E402
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")
-django.setup()
+
 
 # fmt: off
 # noqa: E402
