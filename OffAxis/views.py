@@ -258,7 +258,8 @@ def login_redirect_view(request):
         return redirect(reverse("artist", args=[request.user.artist.slug]))
     else:
         return redirect("/")
-    
+
+
 @login_required
 def my_tickets(request):
     if not hasattr(request.user, "client"):
@@ -267,23 +268,27 @@ def my_tickets(request):
     tickets = Ticket.objects.filter(user=request.user.client).order_by("-created_at")
 
     return render(request, "Off_Axis/my_tickets.html", {"tickets": tickets},)
-    
+
+
 @login_required
 def client_profile(request):
-    
+
     if hasattr(request.user, "artist") and request.user.artist.is_approved:
         return redirect("artist", slug=request.user.artist.slug)
 
     artist = getattr(request.user, "artist", None)
-    
+
     genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
     favorite_genres = []
     if hasattr(request.user, "client"):
         favorite_genres = request.user.client.favorite_genres.all()
 
     genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
-    return render(request, "Off_Axis/client_profile.html", {"artist": artist, "favorite_genres": favorite_genres, "genre_options": genre_options, },)
-    
+    return render(request, "Off_Axis/client_profile.html",
+                  {"artist": artist, "favorite_genres":
+                   favorite_genres, "genre_options": genre_options, },)
+
+
 @login_required
 def add_favorite_genre(request):
     if request.method == "POST":
@@ -305,6 +310,7 @@ def add_favorite_genre(request):
 
     return JsonResponse({"error": "Invalid request"}, status=400)
 
+
 @login_required
 def clear_favorite_genres(request):
     if request.method == "POST":
@@ -319,7 +325,6 @@ def clear_favorite_genres(request):
     return JsonResponse({"error": "Invalid request"}, status=400)
 
 
-        
 @login_required
 def become_artist(request):
     user = request.user
@@ -332,7 +337,6 @@ def become_artist(request):
         return redirect("add_social_link", slug=artist.slug)
 
     return render(request, "registration/become_artist.html")
-
 
 
 @login_required
@@ -436,6 +440,17 @@ def admin_logout_view(request):
 
 
 @staff_member_required
+def gig_awaiting_approval_view(request):
+    gigs = Gig.objects.all().order_by("date")
+    unapproved_gigs = [gig for gig in gigs if not gig.is_approved]
+    approved_gigs = [gig for gig in gigs if gig.is_approved]
+    context = {}
+    context["unapproved_gigs"] = unapproved_gigs
+    context["approved_gigs"] = approved_gigs
+    return render(request, "Off_Axis/awaiting_gig_approval.html", context)
+
+
+@staff_member_required
 def admin_awaiting_approval_view(request):
     artists = Artist.objects.all()
     unapproved_artists = [artist for artist in artists if not artist.is_approved]
@@ -443,7 +458,7 @@ def admin_awaiting_approval_view(request):
     context = {}
     context["unapproved_artists"] = unapproved_artists
     context["approved_artists"] = approved_artists
-    return render(request, "Off_Axis/awaiting_approval.html", context)
+    return render(request, "Off_Axis/awaiting_artist_approval.html", context)
 
 
 @staff_member_required
@@ -465,10 +480,6 @@ def admin_toggle_artist_approval(request):
 @staff_member_required
 @require_POST
 def admin_toggle_artist_approvals_batch(request):
-    """
-    Expects JSON body: {"approvals": [{"slug": "<slug>", "approve": true}, ...]}
-    Applies all changes and returns {"success": True, "updated": [...]}
-    """
     try:
         data = json.loads(request.body.decode("utf-8"))
     except Exception:
@@ -491,6 +502,41 @@ def admin_toggle_artist_approvals_batch(request):
             artist.is_approved = approve
             artist.save()
             updated.append(slug)
+
+    return JsonResponse({"success": True, "updated": updated})
+
+
+@staff_member_required
+@require_POST
+def admin_toggle_gig_approvals_batch(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+        approvals = payload.get("approvals", [])
+    except Exception:
+        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+
+    if not isinstance(approvals, list):
+        return JsonResponse({"success": False, "error": "Invalid payload"}, status=400)
+
+    updated = []
+    for item in approvals:
+        try:
+            gig_id = int(item.get("slug"))
+            approve = bool(item.get("approve"))
+        except Exception:
+            continue
+        try:
+            gig = Gig.objects.get(id=gig_id)
+        except Gig.DoesNotExist:
+            continue
+
+        if approve:
+            gig.approve()
+        else:
+            if gig.is_approved:
+                gig.is_approved = False
+                gig.save()
+        updated.append(gig_id)
 
     return JsonResponse({"success": True, "updated": updated})
 

@@ -1,0 +1,75 @@
+{% extends "Off_Axis/base.html" %}
+{% load static %}
+
+{% block import_block %}
+<link rel="stylesheet" href="{% static 'styles/awaiting_approval.css' %}">
+{% endblock %}
+
+{% block title_block %}Off Axis Gigs -  Gig Awaiting Approval{% endblock %}
+
+{% block body_block %}
+<div class="awaiting-approval-wrapper">
+    <div>
+        <h2>Gigs Awaiting Approval</h2>
+        <ul class="artist-list">
+        {% for gig in unapproved_gigs %}
+            <li class="artist-item">
+                <form method="post" action="{% url 'approve_gig' gig.id %}" class="gig-approve-form" style="display:inline;">
+                    {% csrf_token %}
+                    <label class="artist-approve-label" for="gig-{{ gig.id }}">
+                        <input
+                         type="checkbox"
+                         class="artist-approve-tickbox"
+                         id="gig-{{ gig.id }}"
+                         data-slug="{{ gig.id }}"
+                         data-type="gig"
+                         autocomplete="off"
+                         {% if gig.is_approved %}checked{% endif %}
+                        />
+                        <span class="custom-checkbox" aria-hidden="true"></span>
+                    </label>
+                </form>
+                <a class="artist-name" href="{% url 'artist' gig.artist.slug %}">{{ gig.artist.user.username }}</a>
+                -<a class="artist-name" href="{% url 'gig' gig.artist.slug gig.id %}">{{ gig.venue.name }} ({{ gig.date|date:"d/m/Y" }})</a>
+                - {{gig.description}}
+            </li>
+        {% empty %}
+            <li class="artist-item">No gigs awaiting approval.</li>
+        {% endfor %}
+        </ul>
+    </div>
+
+    <div>
+        <h2>Approved Gigs</h2>
+        <ul class="artist-list">
+        {% for gig in approved_gigs %}
+            <li class="artist-item">
+                <form method="post" action="{% url 'approve_gig' gig.id %}" class="gig-approve-form" style="display:inline;">
+                    {% csrf_token %}
+                    <label class="artist-approve-label" for="gig-approved-{{ gig.id }}">
+                        <input
+                         type="checkbox"
+                         class="artist-approve-tickbox"
+                         id="gig-approved-{{ gig.id }}"
+                         data-slug="{{ gig.id }}"
+                         data-type="gig"
+                         autocomplete="off"
+                         {% if gig.is_approved %}checked{% endif %}
+                        />
+                        <span class="custom-checkbox" aria-hidden="true"></span>
+                    </label>
+                </form>
+                <a class="artist-name" href="{% url 'artist' gig.artist.slug %}">{{ gig.artist.user.username }}</a>
+                -<a class="artist-name" href="{% url 'gig' gig.artist.slug gig.id %}">{{gig.venue.name}} ({{ gig.date|date:"d/m/Y" }})</a>
+                - {{gig.description}}
+            </li>
+        {% empty %}
+            <li class="artist-item">No approved gigs.</li>
+        {% endfor %}
+        </ul>
+    </div>
+    <div id="awaiting-approval-actions" class="mt-4"></div>
+</div>
+
+<script src="{% static 'scripts/approval_checkbox.js' %}"></script>
+{% endblock %}
