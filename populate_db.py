@@ -1,5 +1,7 @@
 import os
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")
 import django
+django.setup()
 import stripe
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")

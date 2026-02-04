@@ -1,0 +1,38 @@
+{% extends 'Off_Axis/base.html' %}
+{% load static %}
+
+{% block title_block %}
+  Off Axis Gigs - My Tickets
+{% endblock %}
+
+{% block import_block %}
+  <link rel="stylesheet" href="{% static 'styles/auth.css' %}" />
+{% endblock %}
+
+{% block body_block %}
+  <section class="register">
+    <h1>My Tickets</h1>
+
+    <div class="auth-form">
+      {% if tickets %}
+        <div class="input-group">
+          {% for ticket in tickets %}
+            <div class="ticket-card" style="border:1px solid #444; padding:12px; border-radius:8px;">
+              <p><strong>Gig:</strong> {{ ticket.gig.name }}</p>
+              <p><strong>Date:</strong> {{ ticket.gig.date }}</p>
+              <p><strong>Venue:</strong> {{ ticket.gig.venue.name }}</p>
+              <p><strong>Price:</strong> £{{ ticket.purchase_price }}</p>
+              <p><strong>Status:</strong> {% if ticket.is_used %}Used{% else %}Valid{% endif %}</p>
+              {% if ticket.qr_code %}
+                <img src="{{ ticket.qr_code.url }}" alt="QR Code" style="max-width:150px;">
+              {% endif %}
+            </div>
+            <br/>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p>No tickets yet.</p>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'Off_Axis/base.html' %}
+{% load static %}
+
+{% block title_block %}
+  Off Axis Gigs - Profile
+{% endblock %}
+
+{% block import_block %}
+  <link rel="stylesheet" href="{% static 'styles/auth.css' %}" />
+{% endblock %}
+
+{% block body_block %}
+  <section class="register">
+    <h1>My Profile</h1>
+
+    <div class="auth-form">
+      <div class="input-group">
+        <p><strong>Username:</strong> {{ user.username }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+
+        {% if artist and not artist.is_approved %}
+          <p><strong>Artist application:</strong> Pending approval</p>
+        {% else %}
+          <p><strong>Artist status:</strong> Not applied</p>
+        {% endif %}
+        <p id="favorite-genres-line"><strong>Favorite genres:</strong>
+            {% if favorite_genres %}
+                {% for genre in favorite_genres %}
+                    {{ genre.tag }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            {% else %}
+                No favourite genres.
+            {% endif %}
+        </p>
+    </div>
+
+
+    <div class="add-genre">
+        <label for="genre">Add Genre:</label>
+            {% include "components/input.html" with id="genre" name="genre" type="select" variant="dark" size="md" options=genre_options %}
+            {% include "components/button.html" with id="add-genre-button" type="button" variant="primary" text="Add" size="sm" %}
+            {% include "components/button.html" with id="clear-genres-button" type="button" variant="secondary" text="Clear" size="sm" %}
+    </div>
+
+    <script>
+        document.getElementById("add-genre-button").addEventListener("click", async function() {
+        const select = document.getElementById("genre");
+        const genre = select.value;
+
+        const res = await fetch("{% url 'add_favorite_genre' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: "genre=" + encodeURIComponent(genre),
+        });
+
+        const data = await res.json();
+        if (!data.success) return;
+
+        const line = document.getElementById("favorite-genres-line");
+        const current = line.innerText.replace("Favorite genres:", "").trim();
+
+        if (current === "No favourite genres." || current === "") {
+            line.innerHTML = "<strong>Favorite genres:</strong> " + data.tag;
+        } else {
+            line.innerHTML = "<strong>Favorite genres:</strong> " + current + ", " + data.tag;
+        }
+        });
+    </script>
+
+    <script>
+        document.getElementById("clear-genres-button").addEventListener("click", async function() {
+        const res = await fetch("{% url 'clear_favorite_genres' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+        });
+
+        const data = await res.json();
+        if (!data.success) return;
+
+        const line = document.getElementById("favorite-genres-line");
+        line.innerHTML = "<strong>Favorite genres:</strong> No favourite genres.";
+    });
+    </script>
+
+
+    
+
+
+
+      <div class="button-group">
+        <a href="{% url 'my_tickets' %}" class="btn btn-primary btn-lg">My Tickets</a>
+        {% comment %} {% if not artist %}
+          <a href="{% url 'become_artist' %}" class="btn btn-primary btn-lg">Apply as Artist</a>
+        {% endif %} {% endcomment %}
+      </div>
+  </section>
+{% endblock %}

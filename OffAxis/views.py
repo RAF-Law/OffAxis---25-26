@@ -185,7 +185,6 @@ def artist_view(request, slug):
 
 def register(request):
     client_form = ClientForm()
-    is_artist = request.POST.get("isArtist") == "True"
 
     if request.method == "POST":
         client_form = ClientForm(request.POST)
@@ -193,12 +192,6 @@ def register(request):
             try:
                 client = client_form.save()
                 login(request, client.user)
-
-                if is_artist:
-                    print("Creating artist")
-                    artist = Artist.objects.create(user=client.user)
-                    artist.save()
-                    return redirect("add_social_link", slug=artist.slug)
 
                 return redirect("/")
 
@@ -261,10 +254,85 @@ def gig(request, artist, id):
 def login_redirect_view(request):
     if request.user.is_staff:
         return redirect("/admin/")
-    elif hasattr(request.user, "artist"):
+    elif hasattr(request.user, "artist") and request.user.artist.is_approved:
         return redirect(reverse("artist", args=[request.user.artist.slug]))
     else:
         return redirect("/")
+    
+@login_required
+def my_tickets(request):
+    if not hasattr(request.user, "client"):
+        return HttpResponseForbidden()
+
+    tickets = Ticket.objects.filter(user=request.user.client).order_by("-created_at")
+
+    return render(request, "Off_Axis/my_tickets.html", {"tickets": tickets},)
+    
+@login_required
+def client_profile(request):
+    
+    if hasattr(request.user, "artist") and request.user.artist.is_approved:
+        return redirect("artist", slug=request.user.artist.slug)
+
+    artist = getattr(request.user, "artist", None)
+    
+    genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
+    favorite_genres = []
+    if hasattr(request.user, "client"):
+        favorite_genres = request.user.client.favorite_genres.all()
+
+    genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
+    return render(request, "Off_Axis/client_profile.html", {"artist": artist, "favorite_genres": favorite_genres, "genre_options": genre_options, },)
+    
+@login_required
+def add_favorite_genre(request):
+    if request.method == "POST":
+        genre_tag = request.POST.get("genre")
+        if not genre_tag:
+            return JsonResponse({"error": "No genre provided"}, status=400)
+
+        if not hasattr(request.user, "client"):
+            return JsonResponse({"error": "user is not a client"}, status=403)
+
+        client = request.user.client
+        genre, _ = GenreTag.objects.get_or_create(tag=genre_tag)
+        if client.favorite_genres.filter(tag=genre_tag).exists():
+            return JsonResponse({"success": False, "error": "already_exists"})
+
+        client.favorite_genres.add(genre)
+
+        return JsonResponse({"success": True, "tag": genre.tag})
+
+    return JsonResponse({"error": "Invalid request"}, status=400)
+
+@login_required
+def clear_favorite_genres(request):
+    if request.method == "POST":
+        if not hasattr(request.user, "client"):
+            return JsonResponse({"error": "user is not a client"}, status=403)
+
+        client = request.user.client
+        client.favorite_genres.clear()
+
+        return JsonResponse({"success": True})
+
+    return JsonResponse({"error": "Invalid request"}, status=400)
+
+
+        
+@login_required
+def become_artist(request):
+    user = request.user
+
+    if hasattr(user, "artist") and user.artist.is_approved:
+        return redirect("artist", slug=user.artist.slug)
+
+    if request.method == "POST":
+        artist, _ = Artist.objects.get_or_create(user=user)
+        return redirect("add_social_link", slug=artist.slug)
+
+    return render(request, "registration/become_artist.html")
+
 
 
 @login_required
@@ -831,7 +899,7 @@ def stripe_webhook(request):
 
 
 def scan_tickets(request):
-    if not request.user.is_authenticated or not request.user.artist:
+    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
 
     context = {
@@ -843,7 +911,7 @@ def scan_tickets(request):
 
 
 def ticket_scanner(request, id):
-    if not request.user.is_authenticated or not request.user.artist:
+    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
 
     gig = Gig.objects.filter(artist=request.user.artist, id=id).first()
@@ -857,7 +925,7 @@ def ticket_scanner(request, id):
 
 @csrf_exempt
 def scan_ticket_api(request, code):
-    if not request.user.is_authenticated or not request.user.artist:
+    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
 
     if request.method != "POST":
