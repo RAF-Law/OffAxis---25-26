@@ -14,9 +14,8 @@ function getCookie(name) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    const pending = {}; // slug -> boolean
+    const pending = {};
 
-    // find container to place Save button (fallback to body)
     const actionsContainer =
         document.getElementById("awaiting-approval-actions") || document.body;
 
@@ -28,17 +27,22 @@ document.addEventListener("DOMContentLoaded", () => {
     actionsContainer.appendChild(saveButton);
 
     function setSaveVisibility() {
-        saveButton.style.display = Object.keys(pending).length ? "inline-block" : "none";
+        saveButton.style.display = Object.keys(pending).length
+            ? "inline-block"
+            : "none";
     }
 
-    document.querySelectorAll(".artist-approve-tickbox").forEach((cb) => {
-        // store initial state
+    const checkboxes = document.querySelectorAll(".artist-approve-tickbox");
+
+    checkboxes.forEach((cb) => {
+
         cb.dataset.initial = cb.checked ? "true" : "false";
 
         cb.addEventListener("change", () => {
             const slug = cb.dataset.slug;
             const approve = cb.checked;
             const initial = cb.dataset.initial === "true";
+
             if (approve === initial) {
                 delete pending[slug];
             } else {
@@ -52,12 +56,40 @@ document.addEventListener("DOMContentLoaded", () => {
         const slugs = Object.keys(pending);
         if (!slugs.length) return;
 
+        const confirmed = window.confirm(
+            "Are you sure you want to save these changes?"
+        );
+
+        if (!confirmed) {
+            checkboxes.forEach((cb) => {
+                const initial = cb.dataset.initial === "true";
+                cb.checked = initial;
+            });
+
+            for (const key in pending) {
+                delete pending[key];
+            }
+
+            setSaveVisibility();
+            return;
+        }
+
         saveButton.disabled = true;
+
         const csrftoken = getCookie("csrftoken");
-        const approvals = Object.entries(pending).map(([slug, approve]) => ({ slug, approve }));
+        const approvals = Object.entries(pending).map(
+            ([slug, approve]) => ({ slug, approve })
+        );
+
+        const isGigPage = !!document.querySelector(
+            '.artist-approve-tickbox[data-type="gig"]'
+        );
+        const endpoint = isGigPage
+            ? "/api/toggle-gig-approvals-batch/"
+            : "/api/toggle-artist-approvals-batch/";
 
         try {
-            const res = await fetch("/api/toggle-artist-approvals-batch/", {
+            const res = await fetch(endpoint, {
                 method: "POST",
                 credentials: "same-origin",
                 headers: {
@@ -66,10 +98,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 },
                 body: JSON.stringify({ approvals }),
             });
+
             if (!res.ok) {
                 const txt = await res.text();
                 throw new Error(txt || `HTTP ${res.status}`);
             }
+
             const data = await res.json();
             if (data.success) {
                 window.location.reload();
@@ -84,3 +118,4 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 });
+
