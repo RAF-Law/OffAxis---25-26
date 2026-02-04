@@ -1,7 +1,5 @@
 import os
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")
 import django
-django.setup()
 import stripe
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")
@@ -125,7 +123,7 @@ def populate():
     add_gig(
         aurora_engine,
         v2,
-        "2022-12-12 12:00:00",
+        "2022-12-23 19:00:00",
         10.00,
         100,
         "A gig by aurora_engine",
@@ -136,7 +134,7 @@ def populate():
     add_gig(
         becca_james,
         v1,
-        "2022-12-12 12:00:00",
+        "2022-12-25 18:00:00",
         10.00,
         100,
         "A gig by Becca James",
@@ -147,7 +145,7 @@ def populate():
     add_gig(
         harry_miles_watson,
         v1,
-        "2022-12-12 12:00:00",
+        "2022-12-09 19:00:00",
         10.00,
         100,
         "A gig by Harry Miles Watson",
@@ -158,7 +156,7 @@ def populate():
     add_gig(
         ria_timkin,
         v2,
-        "2022-12-12 12:00:00",
+        "2022-12-05 19:00:00",
         10.00,
         100,
         "A gig by Ria Timkin",
@@ -169,7 +167,7 @@ def populate():
     add_gig(
         a1,
         v1,
-        "2022-12-12 12:00:00",
+        "2022-12-30 19:00:00",
         10.00,
         100,
         "A gig by someone",
@@ -177,7 +175,7 @@ def populate():
     add_gig(
         a1,
         v1,
-        "2022-12-12 12:00:00",
+        "2022-12-17 19:00:00",
         12.00,
         50,
         "A gig by someone",
@@ -185,7 +183,7 @@ def populate():
     add_gig(
         a3,
         v1,
-        "2022-12-12 12:00:00",
+        "2022-12-12 19:00:00",
         6.00,
         20,
         "A gig by someone",
@@ -193,7 +191,7 @@ def populate():
     add_gig(
         a2,
         v2,
-        "2022-12-12 12:00:00",
+        "2022-12-13 19:00:00",
         8.00,
         35,
         "A gig by someone",
@@ -201,7 +199,7 @@ def populate():
     add_gig(
         a4,
         v2,
-        "2022-12-12 12:00:00",
+        "2022-12-11 18:00:00",
         9.00,
         15,
         "A gig by someone",
@@ -209,7 +207,7 @@ def populate():
     add_gig(
         a5,
         v1,
-        "2022-12-12 12:00:00",
+        "2022-12-26 18:00:00",
         14.00,
         40,
         "A gig by someone",
@@ -218,7 +216,7 @@ def populate():
     add_gig(
         admin_artist,
         v1,
-        "2022-12-12 12:00:00",
+        "2022-12-29 19:00:00",
         14.00,
         40,
         "test gig",

@@ -27,6 +27,10 @@ class OffAxisAdminSite(AdminSite):
             "cms": CMS.objects.first(),
             "recent_unapproved_artists": Artist.objects.filter(is_approved=False)
                                                        .order_by("-user__date_joined")[:5],
+            "approved_gigs": Gig.objects.filter(is_approved=True),
+            "unapproved_gigs": Gig.objects.filter(is_approved=False),
+            "upcoming_unapproved_gigs": Gig.objects.filter(is_approved=False)
+                                                   .order_by("date")[:5],
         }
         if extra_context:
             context.update(extra_context)
