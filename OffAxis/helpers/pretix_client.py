@@ -50,7 +50,6 @@ class PretixClient:
 
         if resp.status_code >= 400:
             raise PretixAPIError(
-                f"Pretix POST {path} failed ({resp.staus_code}): {resp.text}"
-
+                f"Pretix POST {path} failed ({resp.status_code}): {resp.text}"
             )
         return resp.json()

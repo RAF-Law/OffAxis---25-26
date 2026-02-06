@@ -216,6 +216,80 @@ All ticketing-related data will live in Pretix, Pretix is the system we trust as
     2. Django retrieves or displays Pretix order data
     3. Clicking 'Download Ticket' redirects or proxies Pretix's downloading endpoint
 
+### 8.3 Local Cart -> Pretix Order Creation Flow
+
+This section documents how our Django application converts a locally reserved cart into a formal Pretix order. 
+
+### 8.3.1 Order Creation
+
+Pretix order creation occurs when the checkout submission is recieved by the backend, after all cart items have already been reserved successfully. At this stage, the cart contains only reserved items, no payment has been processed, and Django explicitly creates a Pretix order to proceed.
+
+---
+
+### 8.3.2 Pretix Endpoint
+
+Orders will be created via: POST/api/v1/organizers/{organizer}/events/{event}/orders/. The resulting order is created in a pending (unpaid) state.
+
+---
+
+### 8.3.3 Cart to Order Mappings
+
+Each cart item is mapped directly to a Pretix order position.
+
+| Cart Field | Pretix Field |
+|------------|--------------|
+| `pretix_item_id` | `item |
+| `pretix_variation_id` | `variation`|
+| `quantity` | `quantity` |
+
+Example: Request Payload
+
+```json
+{
+"email": "customer@example.com"
+"positions": [
+    {
+      "item": 123,
+      "variation": 456,
+      "quantity": 2
+    }
+  ]
+}```
+
+Pricing is not calculated client-side. Pretix will determine final prices, fees, and totals.
+
+---
+
+### 8.3.4 Reservation Behavior
+
+No explicit reservation conversion is required. If the reservation token is still valid, Pretix automatically attaches the reserved items to the new order and enforces inventory consistency. 
+
+---
+
+### 8.3.5 Failure Behavior
+
+If Pretix order creation fails: 
+    * The local cart remains intact, 
+    * Reservations are not to be cleared,
+    * The user is returned to a safe error state with a retry option.
+
+Handled failure cases include:
+    * Validation errors (400),
+    * Authorization issues (401/403),
+    * Reservation conflicts (409/422),
+    * And, Pretix service errors (5xx).
+    
+Failures are logged with sufficient context for debugging.
+
+---
+
+### 8.3.6 Next Steps 
+
+After successful order creation:
+    * The Pretix order code and ID are stored locally,
+    * Checkout proceeds to payment confirmation (Stripe),
+    * Ticket issuance occurs only after Pretix confirms the payment. 
+
 ---
 
 ## 9. Questions to Clarify

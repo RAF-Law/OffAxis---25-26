@@ -28,6 +28,7 @@ from OffAxis.helpers.pretix_reservation import (
     reserve_cart_in_pretix,
     PretixReservationError,
 )
+from OffAxis.helpers.pretix_catalogue import PretixCatalogue, PretixCatalogueError
 from django.http import QueryDict
 from .helpers.cart import get_or_create_cart
 from .helpers.stripe import CheckoutProduct, create_checkout_session
@@ -51,9 +52,6 @@ import re
 from django.db.models import F
 import csv
 import json
-
-
-from OffAxis.helpers.pretix_catalogue import PretixCatalogue, PretixCatalogueError
 
 
 def components(request):
@@ -573,21 +571,24 @@ def checkout(request):
 
     if not cart_items.exists():
         return redirect(reverse("cart") + "?error=Cart is empty")
+
     products = [
         CheckoutProduct(item.gig.stripe_product_id, item.quantity)
         for item in cart_items
     ]
+
+    # 1. Reserve
     try:
         reserve_cart_in_pretix(cart)
     except PretixReservationError as e:
         from django.contrib import messages
-
         messages.error(request, f"Could not reserve tickets: {e}")
         return redirect("cart")
+
+    # 3. Stripe checkout session
     session = create_checkout_session(
         products, request.user.email if request.user.is_authenticated else None
     )
-
     return redirect(session.url)
 
 
