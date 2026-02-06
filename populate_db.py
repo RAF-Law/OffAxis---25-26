@@ -1,4 +1,7 @@
+# flake8: noqa: E402
+
 import os
+
 import django
 import stripe
 
@@ -11,15 +14,10 @@ from OffAxis.models import (Artist, Client, User, Gig, Venue,
                             GenreTag, Address, Festival, Credit, CMS)  # noqa: E402
 
 
-
-# fmt: off
-# noqa: E402
-# fmt: on
-
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "placeholderagain")
 
 
-def populate():
+def populate() -> None:
     Artist.objects.all().delete()
     Client.objects.all().delete()
     User.objects.all().delete()
@@ -380,8 +378,11 @@ def add_festival(
     f.artists.add(*artists)
     return f
 
+def main() -> None:
+    print("Populating database...")
+    populate()
 
 # Start execution here!
 if __name__ == "__main__":
-    print("Populating database...")
-    populate()
+    main()
+
