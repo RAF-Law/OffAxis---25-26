@@ -318,7 +318,7 @@ def clear_favorite_genres(request):
         client = request.user.client
         client.favorite_genres.clear()
 
-        return JsonResponse({"success": True})
+        return JsonResponse({"success": True, "id": social_link.id})
 
     return JsonResponse({"error": "Invalid request"}, status=400)
 
@@ -424,6 +424,16 @@ def add_genre(request):
 
     return JsonResponse({"error": "Invalid request"}, status=400)
 
+@login_required
+def clear_artist_genres(request):
+    if request.method == "POST":
+        artist_slug = request.POST.get("artist_slug")
+        artist = get_object_or_404(Artist, slug=artist_slug)
+
+        artist.genre_tags.clear()
+        return JsonResponse({"success": True})
+
+    return JsonResponse({"error": "Invalid request"}, status=400)
 
 @login_required
 def logout_view(request):
@@ -822,8 +832,22 @@ def add_social_link_on_artist(request):
         artist.social_links.add(social_link)
         artist.save()
 
-        return JsonResponse({"success": True})
+        return JsonResponse({"success": True, "id": social_link.id})
     return JsonResponse({"error": "Invalid request"}, status=400)
+
+
+@login_required
+def artist_social_links(request, slug):
+    artist = get_object_or_404(Artist, slug=slug)
+
+    if request.user != artist.user and not request.user.is_staff:
+        return HttpResponseForbidden("Not allowed")
+
+    links = [
+        {"id": link.id, "type": link.type, "url": link.url}
+        for link in artist.social_links.all()
+    ]
+    return JsonResponse({"links": links})
 
 
 @login_required
@@ -900,6 +924,32 @@ def add_social_link(request, slug):
 def delete_social_link(request, social_link_id):
     social_link = get_object_or_404(SocialLink, id=social_link_id)
     social_link.delete()
+    return JsonResponse({"success": True})
+
+
+@login_required
+def delete_social_link_by_fields(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "Invalid request"}, status=400)
+
+    artist_slug = request.POST.get("artist_slug", "").strip()
+    social_type = request.POST.get("type", "").strip()
+    social_url = request.POST.get("url", "").strip()
+
+    if not artist_slug or not social_type or not social_url:
+        return JsonResponse({"error": "Missing data"}, status=400)
+
+    artist = get_object_or_404(Artist, slug=artist_slug)
+
+    if request.user != artist.user and not request.user.is_staff:
+        return JsonResponse({"error": "Not allowed"}, status=403)
+
+    link = artist.social_links.filter(type=social_type, url=social_url).first()
+    if not link:
+        return JsonResponse({"error": "Link not found"}, status=404)
+
+    artist.social_links.remove(link)
+    link.delete()
     return JsonResponse({"success": True})
 
 
