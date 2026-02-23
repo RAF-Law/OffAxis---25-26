@@ -127,6 +127,9 @@ urlpatterns = [
     path("add-favorite-genre/", views.add_favorite_genre, name="add_favorite_genre"),
     path("clear-favorite-genres/", views.clear_favorite_genres, name="clear_favorite_genres"),
     path("my-tickets/", views.my_tickets, name="my_tickets"),
+    path("clear-artist-genres/", views.clear_artist_genres, name="clear_artist_genres"),
+    path("artist/<slug:slug>/social-links/", views.artist_social_links, name="artist_social_links"),
+    path("delete_social_link_by_fields/", views.delete_social_link_by_fields, name="delete_social_link_by_fields"),
 
 
 ]
