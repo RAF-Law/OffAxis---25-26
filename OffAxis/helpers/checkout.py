@@ -1,0 +1,151 @@
+from ..models import OrderArtistTotal, CartCoupon, Order, OrderItem
+import stripe
+from django.conf import settings
+from django.utils import timezone
+
+PLATFORM_FEE_PER_TICKET = 1.25
+
+def calculate_artist_subtotal(items, coupon=None):
+    subtotal = float(sum(item.gig.price * item.quantity for item in items))
+
+    if coupon:
+        if coupon.discount_type == "percent":
+            subtotal *= (1 - coupon.value / 100)
+        else:
+            subtotal -= float(coupon.value)
+
+    return max(subtotal, 0.0)
+
+def save_order_artist_totals(order, artist_totals):
+    OrderArtistTotal.objects.filter(order=order).delete()
+
+    for artist_id, amount in artist_totals.items():
+        OrderArtistTotal.objects.create(
+            order=order,
+            artist_id=artist_id,
+            amount=amount,
+        )
+
+def get_coupon_for_artist(cart, artist):
+    try:
+        return CartCoupon.objects.get(
+            cart=cart,
+            artist=artist,
+            coupon__is_active=True,
+        ).coupon
+    except CartCoupon.DoesNotExist:
+        return None
+
+def create_platform_payment_intent(cart, cart_items, customer_email):
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+
+    grouped = {}
+    for item in cart_items:
+        grouped.setdefault(item.gig.artist, []).append(item)
+
+    artist_totals = {}
+    total = 0.0
+
+    for artist, items in grouped.items():
+        coupon = get_coupon_for_artist(cart, artist)
+
+        artist_gross = calculate_artist_subtotal(items, coupon)
+
+        ticket_count = sum(item.quantity for item in items)
+        platform_fee = ticket_count * PLATFORM_FEE_PER_TICKET
+
+        artist_totals[artist.id] = artist_gross
+
+        total += artist_gross + platform_fee
+
+    total_cents = int(round(total * 100))
+
+    order = create_order_from_cart(cart, cart_items, total)
+
+    payment_intent = stripe.PaymentIntent.create(
+        amount=total_cents,
+        currency="gbp",
+        automatic_payment_methods={"enabled": True},
+        receipt_email=customer_email,
+        metadata={
+            "order_id": str(order.id),
+        },
+    )
+
+    save_order_artist_totals(order, artist_totals)
+
+    return payment_intent
+
+def create_order_from_cart(cart, cart_items, total_amount):
+    order = Order.objects.create(
+        cart=cart,
+        total_amount=total_amount,
+        status="pending",
+    )
+
+    order_items = []
+    for cart_item in cart_items:
+        order_items.append(
+            OrderItem(
+                order=order,
+                gig=cart_item.gig,
+                quantity=cart_item.quantity,
+                price_at_purchase=cart_item.gig.full_price(),
+                subtotal=cart_item.total_price,
+            )
+        )
+
+    OrderItem.objects.bulk_create(order_items)
+
+    return order
+
+def refund_payment_intent(payment_intent_id: str):
+    stripe.Refund.create(
+        payment_intent=payment_intent_id
+    )
+
+def order_already_processed(order):
+    return order.paid_at is not None or order.failed_at is not None
+
+def order_is_paid(order):
+    return order.paid_at is not None
+
+def order_is_failed(order):
+    return order.failed_at is not None
+
+def mark_order_as_paid(order):
+    if order.paid_at:
+        return
+
+    order.status = "paid"
+    order.paid_at = timezone.now()
+    order.failed_at = None
+    order.failure_reason = None
+
+    order.save(update_fields=["status","paid_at", "failed_at", "failure_reason"])
+
+def mark_order_as_failed(order, reason=None):
+    if order.failed_at:
+        return
+
+    order.status = "failed"
+    order.failed_at = timezone.now()
+    order.failure_reason = reason
+
+    order.save(update_fields=["failed_at", "failure_reason"])
+
+def distribute_funds_for_order(order, payment_intent):
+    artist_totals = OrderArtistTotal.objects.filter(order=order)
+
+    for row in artist_totals:
+        amount_cents = int(round(row.amount * 100))
+
+        if amount_cents <= 0:
+            continue
+
+        stripe.Transfer.create(
+            amount=amount_cents,
+            currency="gbp",
+            destination=row.artist.stripe_account_id,
+            transfer_group=payment_intent["id"],
+        )

@@ -5,10 +5,16 @@
 {% endblock title_block %}
 {% block import_block %}
     <link rel="stylesheet" href="{% static "styles/cart.css" %}">
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+        const PUBLISHABLE_KEY = "{{ STRIPE_PUBLISHABLE_KEY }}";
+    </script>
+    <script src="{% static 'scripts/checkout.js' %}"></script>
 {% endblock import_block %}
 {% block body_block %}
-    <section class="cart">
-        <h1 class="cart__title">Cart</h1>
+    <section class="checkout__layout--split">
+        <div class="checkout__cart-panel">
+        <h2 class="panel__title">Your Order</h2>
         {% if error != "" %}<p class="cart__error">Error: {{ error }}</p>{% endif %}
         <div class="cart__table-container">
             <table class="cart__table">
@@ -58,19 +64,46 @@
                         </tr>
                     {% endfor %}
                 </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="3">Total</td>
-                        <td>£{{ cart_total_price }}</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
             </table>
         </div>
-        <div class="cart__controls">
-            <a href="/checkout/" class="cart__controls__checkout">
-                {% include "components/button.html" with id="checkoutButton" type="button" variant="rainbow" text="Checkout" size="md" %}
-            </a>
+        </div>
+
+        <div class="checkout__payment-panel">
+            <h2 class="panel__title payment__title">Checkout</h2>
+            <div class="payment__card-box">
+                <p>[ Coupon placeholder ]</p>
+            </div>
+                <div class="payment__totals">
+                    <tfoot>
+                        <tr>
+                            <td colspan="3">Total</td>
+                            <td>£{{ cart_total_price }}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </div>
+            <div class="cart__controls">
+                {% if not cart_items %}
+                    {% include "components/button.html" with id="checkoutButton" type="button" variant="rainbow" text="Checkout" size="md" disabled="true" %}
+                {% else %}
+                    {% include "components/button.html" with id="checkoutButton" type="button" variant="rainbow" text="Checkout" size="md" %}
+                {% endif %}
+            </div>
+        </div>
+        <div id="checkout-modal" class="modal hidden">
+            <div class="modal-content">
+                <div id="payment-loading" class="payment-loading">
+                    <div class="spinner"></div>
+                    <p>Preparing secure payment...</p>
+                </div>
+
+                <div id="payment-element"></div>
+                <div id="payment-error" class="error"></div>
+                <div class="checkout__actions">
+                    <div>{% include "components/button.html" with id="payButton" type="submit" variant="primary" text="Pay now" size="sm" %}</div>
+                    <div>{% include "components/button.html" with id="closeCheckout" type="submit" variant="primary" text="Cancel" size="sm" %}</div>
+                </div>
+            </div>
         </div>
     </section>
 {% endblock body_block %}

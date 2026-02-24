@@ -12,7 +12,6 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 import os
 from pathlib import Path
-import smtplib
 from dotenv import load_dotenv
 import dj_database_url
 
@@ -171,6 +170,7 @@ LOGOUT_REDIRECT_URL = "/"
 MAX_CART_ITEMS = 20
 MAX_CART_QUANTITY = 10
 
+STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY")
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
 STRIPE_CURRENCY_CODE = os.getenv("STRIPE_CURRENCY_CODE")
 STRIPE_CHECKOUT_SUCCESS_URL = os.getenv("STRIPE_CHECKOUT_SUCCESS_URL")

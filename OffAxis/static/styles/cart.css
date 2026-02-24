@@ -24,6 +24,7 @@
 }
 
 .cart__table {
+  margin-top:1rem;
   border-collapse: separate;
   width: 100%;
   border: 1px solid var(--oa-text-light);
@@ -74,6 +75,9 @@
   gap: 2rem;
   margin-top: 2rem;
   width: 100%;
+  padding: 1.1rem;
+  font-size: 1.3rem;
+  font-weight: 600;
 }
 
 @media screen and (max-width: 700px) {
@@ -87,4 +91,207 @@
   .cart__table {
     transform: scale(0.8);
   }
+}
+
+/* Split Layout Implementation: Mockup Variant C */
+
+.checkout__layout--split {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 3.5rem;
+    align-items: start;
+    margin-top: 3rem;
+}
+
+/* Panels */
+
+.checkout__left,
+.checkout__right {
+    padding: 2.25rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 1rem;
+}
+
+/* Headings */
+
+.checkout__subtitle {
+    font-size: 1.9rem;
+    margin-bottom: 1.75rem;
+    color: var(--oa-pink);
+}
+
+/* Stripe Card Element Box*/
+
+.payment__card-box {
+    padding: 1.75rem;
+    background: rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 1rem;
+    margin-bottom: 2rem;
+}
+
+/* Errors */
+.payment__error {
+    margin-top: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: rgba(255, 20, 98, 0.12);
+    border: 1px solid rgba(255, 20, 98, 0.3);
+    border-radius: 0.75rem;
+    color: #ff8fb9;
+    font-size: 1rem;
+}
+
+/* Button */
+
+.payment__btn {
+    width: 100%;
+    padding: 1rem;
+    background: var(--oa-pink);
+    color: white;
+    border: none;
+    border-radius: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+    margin-top: 1.5rem;
+}
+
+.payment__btn:hover {
+    background: var(--oa-pink-light);
+    transform: translateY(-2px);
+}
+
+/* Table Cleanup & Alignment Improvements*/
+.cart__table th,
+.cart__table td {
+    vertical-align: middle;
+    text-align: left;
+}
+
+/* Totals Box Styling*/
+.checkout__totals-box {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.totals__bold {
+    font-weight: 700;
+    font-size: 1.15rem;
+}
+/* Mobile Collapse*/
+@media screen and (max-width: 900px) {
+    .checkout__layout--split {
+        grid-template-columns: 1fr;
+    }
+    
+    .checkout__left,
+    .checkout__right {
+        padding: 1.75rem;
+    }
+}
+
+.checkout__cart-panel {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 1.25rem;
+    margin: 2rem;
+    padding: 2rem;
+    backdrop-filter: blur(4px);
+}
+
+.checkout__payment-panel {
+    background: rgba(0,0,0,0,0.45);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 1.75rem;
+    margin-top: 2rem;
+    margin-right: 6rem;
+    padding: 2rem 2.5rem;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+}
+
+.payment__title {
+    color: var(--oa-pink);
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.payment__totals {
+    font-size: 1.4rem;
+    margin-bottom: 2rem;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-content {
+  background: #353435;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--oa-pink-light);
+  padding: 24px;
+  width: 100%;
+  max-width: 500px;
+  border-radius: 8px;
+}
+
+.checkout-btn.disabled,
+.checkout-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+#closeCheckout {  /* not working, need to change the close button layout.*/
+  background-color: #7c7c7c !important;
+  color:white !important;
+}
+
+#closeCheckout:hover {
+  background-color: #8e8e8e !important;
+  transition: all 0.3s ease;
+}
+
+.checkout__actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2rem;
+}
+
+.payment-loading {
+    text-align: center;
+    padding: 40px 0;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid rgba(255,255,255,0.2);
+    border-top: 4px solid #ff00aa;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 15px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.hidden {
+    display: none;
 }

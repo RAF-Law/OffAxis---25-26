@@ -11,7 +11,7 @@ django.setup()
 from django.utils.dateparse import parse_datetime
 from django.core.files.images import ImageFile
 from OffAxis.models import (Artist, Client, User, Gig, Venue,
-                            GenreTag, Address, Festival, Credit, CMS)  # noqa: E402
+                            GenreTag, Address, Festival, CMS)  # noqa: E402
 
 
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "placeholderagain")
@@ -299,7 +299,6 @@ def add_artist(
             bio=bio,
             is_approved=is_approved,
             profile_picture=ImageFile(f),
-            credit=Credit.objects.create(balance=2.00),
         )[0]
 
         return a

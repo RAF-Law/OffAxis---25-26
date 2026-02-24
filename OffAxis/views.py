@@ -1,4 +1,4 @@
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.shortcuts import render, get_object_or_404, redirect
 from .models import (
     Artist,
@@ -9,7 +9,6 @@ from .models import (
     CartItem,
     ContactInformation,
     Festival,
-    CreditTransaction,
     CMS,
 )
 from .forms import (
@@ -24,15 +23,11 @@ from django.http.response import (
     HttpResponseNotAllowed,
     HttpResponseForbidden,
 )
-from OffAxis.helpers.pretix_reservation import (
-    reserve_cart_in_pretix,
-    PretixReservationError,
-)
 from OffAxis.helpers.pretix_catalogue import PretixCatalogue, PretixCatalogueError
 from django.http import QueryDict
 from .helpers.cart import get_or_create_cart
-from .helpers.stripe import CheckoutProduct, create_checkout_session
-from .helpers.stripe_webhook import handle_checkout_session_completed
+from .helpers.stripe_webhook import *
+from .helpers.checkout import *
 from django.urls import reverse
 from django.core.cache import cache
 from django.utils.timezone import now
@@ -217,10 +212,6 @@ def gigs(request):
 def gig(request, artist, id):
     context = {}
     gig = Gig.objects.get(id=id)
-    artist_transactions = gig.artist.received_transactions.all()
-    if artist_transactions:
-        context["pending_transactions"] = gig.artist.get_pending_transactions()
-        context["accepted_transactions"] = gig.artist.get_accepted_transactions()
 
     context["gig"] = gig
     context["tickets_sold"] = context["gig"].tickets_sold()
@@ -682,11 +673,10 @@ def cart(request):
             existing_cart_item.save()
 
         return response()
-
+    context["STRIPE_PUBLISHABLE_KEY"] = settings.STRIPE_PUBLISHABLE_KEY
     return render(request, "Off_Axis/cart.html", context)
 
-
-def checkout(request):
+def checkout(request): #API view for JS use
     cart = get_or_create_cart(
         request.user if request.user.is_authenticated else None,
         request.COOKIES.get("cart_id"),
@@ -696,25 +686,15 @@ def checkout(request):
     if not cart_items.exists():
         return redirect(reverse("cart") + "?error=Cart is empty")
 
-    products = [
-        CheckoutProduct(item.gig.stripe_product_id, item.quantity)
-        for item in cart_items
-    ]
-
-    # 1. Reserve
-    try:
-        reserve_cart_in_pretix(cart)
-    except PretixReservationError as e:
-        from django.contrib import messages
-        messages.error(request, f"Could not reserve tickets: {e}")
-        return redirect("cart")
-
-    # 3. Stripe checkout session
-    session = create_checkout_session(
-        products, request.user.email if request.user.is_authenticated else None
+    payment_intent = create_platform_payment_intent(
+        cart,
+        cart_items,
+        request.user.email if request.user.is_authenticated else None,
     )
-    return redirect(session.url)
 
+    return JsonResponse({
+        "client_secret": payment_intent.client_secret
+    })
 
 def checkout_completed(request):
     context = {
@@ -969,32 +949,6 @@ def remove_social_link(request, slug, social_type):
 
     return redirect("add_social_link", slug=artist.slug)
 
-
-@csrf_exempt
-def stripe_webhook(request):
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-
-    payload = request.body
-
-    try:
-        sig_header = request.META["HTTP_STRIPE_SIGNATURE"]
-        event = stripe.Webhook.construct_event(
-            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
-        )
-    except stripe.error.SignatureVerificationError:
-        return HttpResponseBadRequest(status=400)
-
-    # Handle the event
-    if not event:
-        return HttpResponseBadRequest(status=400)
-
-    if event["type"] == "checkout.session.completed":
-        handle_checkout_session_completed(event)
-
-    return HttpResponse(status=200)
-
-
 def scan_tickets(request):
     if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
@@ -1049,103 +1003,6 @@ def scan_ticket_api(request, code):
         },
     )
 
-
-@transaction.atomic
-@login_required
-@require_POST
-def support_artist_gig(request, gig_id):
-    if not hasattr(request.user, "artist"):
-        return JsonResponse({"error": "user is not an artist"}, status=403)
-
-    from_artist = request.user.artist
-    gig = get_object_or_404(Gig, id=gig_id)
-    to_artist = gig.artist
-    amount = request.POST.get("amount")
-
-    if not amount:
-        return JsonResponse({"error": "Invalid request"}, status=400)
-
-    try:
-        amount = int(amount)
-    except ValueError:
-        return JsonResponse({"error": "Invalid amount"}, status=400)
-
-    if from_artist == to_artist:
-        return JsonResponse({"error": "Cannot support yourself"}, status=400)
-
-    if from_artist.credit.balance < amount:
-        return JsonResponse({"error": "Not enough credits to send"}, status=400)
-
-    existing = CreditTransaction.objects.filter(
-        from_artist=from_artist, to_artist=to_artist, gig=gig
-    )
-    if existing.exists():
-        return JsonResponse(
-            {"error": "You have already supported this gig"}, status=400
-        )
-
-    try:
-        CreditTransaction.objects.create(
-            from_artist=from_artist, to_artist=to_artist, gig=gig, amount=amount
-        )
-
-        from_artist.credit.balance = F("balance") - amount
-        from_artist.credit.save()
-        from_artist.credit.refresh_from_db()
-
-        return JsonResponse(
-            {
-                "success": True,
-                "message": "Request to support sent",
-                "new_balance": from_artist.credit.balance,
-            }
-        )
-    except ValueError as e:
-        return JsonResponse({"error": str(e)}, status=400)
-
-
-@login_required
-@require_POST
-@transaction.atomic
-def accept_support(request, id):
-    transaction = get_object_or_404(
-        CreditTransaction, id=id, to_artist=request.user.artist
-    )
-    if transaction.status != "pending":
-        return JsonResponse({"error": "Transaction already accepted"}, status=400)
-
-    gig = Gig.objects.filter(artist=request.user.artist).first()
-    if not gig:
-        return JsonResponse(
-            {"error": "You do not have any gigs to support"}, status=400
-        )
-
-    transaction.status = "accepted"
-    transaction.save()
-    transaction.to_artist.credit.balance = F("balance") + transaction.amount
-    transaction.from_artist.credit.save()
-    transaction.to_artist.credit.save()
-    return JsonResponse({"success": True, "message": "Transaction accepted"})
-
-
-@login_required
-@require_POST
-@transaction.atomic
-def reject_support(request, id):
-    transaction = get_object_or_404(
-        CreditTransaction, id=id, to_artist=request.user.artist
-    )
-    if transaction.status != "pending":
-        return JsonResponse({"error": "Transaction already accepted"}, status=400)
-
-    transaction.status = "rejected"
-    transaction.from_artist.credit.balance = F("balance") + transaction.amount
-    transaction.from_artist.credit.save()
-    transaction.save()
-    transaction.delete()
-    return JsonResponse({"success": True, "message": "Transaction rejected"})
-
-
 @login_required
 def export_gig_tickets(request, id):
     if not request.user.is_staff:
@@ -1188,3 +1045,65 @@ def export_gig_tickets(request, id):
         )
 
     return response
+
+@csrf_exempt
+def stripe_webhook(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    payload = request.body
+
+    try:
+        sig_header = request.META["HTTP_STRIPE_SIGNATURE"]
+        event = stripe.Webhook.construct_event(
+            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
+        )
+    except stripe.error.SignatureVerificationError:
+        return HttpResponseBadRequest(status=400)
+
+    # Handle the event
+    if not event:
+        return HttpResponseBadRequest(status=400)
+
+    if event["type"] == "checkout.session.completed":
+        handle_checkout_session_completed(event)
+
+    if event["type"] == "account.updated":
+        handle_account_updated(event)
+    
+    if event["type"] == "payment_intent.succeeded":
+        handle_payment_intent_succeeded(event)
+
+    return HttpResponse(status=200)
+
+def stripe_set_up(request):
+    if not request.user.is_authenticated or not request.user.artist:
+        return HttpResponseForbidden()
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    artist = request.user.artist
+
+    if not artist.stripe_account_id:
+        account = stripe.Account.create(
+            type="express",
+        )
+        artist.stripe_account_id = account.id
+        artist.save()
+
+    if not artist.onboarded:
+        refresh_url = request.build_absolute_uri(
+            reverse("artist", kwargs={"slug": artist.slug})
+        )
+        return_url = request.build_absolute_uri(
+            reverse("index")
+        )
+        link = stripe.AccountLink.create(
+            account=artist.stripe_account_id,
+            refresh_url=refresh_url,
+            return_url=return_url,
+            type="account_onboarding",
+        )
+        return redirect(link.url)
+
+    #onboarding completed
+    dashboard_link = stripe.Account.create_login_link(artist.stripe_account_id)
+    return redirect(dashboard_link.url)
