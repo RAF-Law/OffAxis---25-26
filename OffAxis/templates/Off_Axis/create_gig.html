@@ -2,201 +2,222 @@
 {% load static %}
 {% block title_block %}Off Axis Gigs - Create Gig {% endblock %}
 {% block import_block %}
-  <link rel="stylesheet" href="{% static "styles/create-gig.css" %}">
-  <script src="{% static 'scripts/supporting_artist_creation.js' %}" type="module" defer></script>
+<link rel="stylesheet" href="{% static 'styles/create-gig.css' %}">
+<script src="{% static 'scripts/supporting_artist_creation.js' %}" type="module" defer></script>
+<script src="{% static 'scripts/create-gig.js' %}" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 {% endblock %}
 
 {% block body_block %}
 <section class="profile-gig-form">
   {% if user.is_staff or user == artist.user %}
-    <div class="gig-forms-container">
-      {% for field in gig_form %}
-        {% if field.errors %}
-          <div class="error-summary">
-            <strong>{{ field.label }}:</strong>
-            <ul>
-              {% for error in field.errors %}
-                <li>{{ error }}</li>
-              {% endfor %}
-            </ul>
-          </div>
-        {% endif %}
-      {% endfor %}
-
-      {% for field in address_form %}
-        {% if field.errors %}
-          <div class="error-summary">
-            <strong>{{ field.label }}:</strong>
-            <ul>
-              {% for error in field.errors %}
-                <li>{{ error }}</li>
-              {% endfor %}
-            </ul>
-          </div>
-        {% endif %}
-      {% endfor %}
-
-      {% for field in venue_form %}
-        {% if field.errors %}
-          <div class="error-summary">
-            <strong>{{ field.label }}:</strong>
-            <ul>
-              {% for error in field.errors %}
-                <li>{{ error }}</li>
-              {% endfor %}
-            </ul>
-          </div>
-        {% endif %}
-      {% endfor %}
-
-      <form method="post" action="{% url 'create-gig' artist.slug %}" enctype="multipart/form-data">
-        {% csrf_token %}
-        <input type="hidden" name="artist" value="{{ artist.slug }}">
-        <input type="hidden" name="is_approved" value="false">
-
-        <div id="gig-form-gig-section">
-          <h2 class="gig-form-headings">Gig Details</h2>
-          <div class="form-section gig-section">
-            <div class="gig-form-row">
-
-              <label for="{{ gig_form.date.id_for_label }}">Date:</label>
-              <div class="inline-field">
-                {% include "components/input.html" with id=gig_form.date.auto_id name=gig_form.date.html_name type="datetime-local" variant="light" placeholder="Enter Gig Date..." size="lg" %}
-                {% for error in gig_form.date.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <div class="gig-form-row">
-              <label for="{{ gig_form.price.id_for_label }}">Price:</label>
-              <div class="inline-field">
-                {% include "components/input.html" with id=gig_form.price.auto_id name=gig_form.price.html_name type="number" variant="light" placeholder="Enter Gig Price..." size="lg" %}
-                {% for error in gig_form.price.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <div class="gig-form-row">
-              <label for="{{ gig_form.capacity.id_for_label }}">Capacity:</label>
-              <div class="inline-field">
-                {% include "components/input.html" with id=gig_form.capacity.auto_id name=gig_form.capacity.html_name type="number" variant="light" placeholder="Enter Gig Capacity..." size="lg" %}
-                {% for error in gig_form.capacity.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-
-              <label for="{{ gig_form.gig_picture.id_for_label }}">Gig Photo:</label>
-              <div class="inline-field">
-                {% include "components/input.html" with id=gig_form.gig_picture.auto_id name=gig_form.gig_picture.html_name type="file" variant="light" placeholder="Choose a Gig Photo..." size="lg" %}
-                {% for error in gig_form.gig_picture.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <div class="gig-form-row">
-              <label for="{{ gig_form.description.id_for_label }}">Gig Description:</label>
-              <div class="inline-field">
-                {% include "components/input.html" with id=gig_form.description.auto_id name=gig_form.description.html_name type="textarea" variant="light" placeholder="Enter Gig Description..." size="lg" %}
-                {% for error in gig_form.description.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="gig-form-address-section">
-          <h2 class="gig-form-headings">Venue Address Details</h2>
-          <div class="form-section address-section inline">
-            <div class="gig-form-row">
-              <div class="inline-field">
-                <label for="{{ address_form.line_1.id_for_label }}">Line 1:</label>
-                {% include "components/input.html" with id=address_form.line_1.auto_id name=address_form.line_1.html_name type="text" variant="light" placeholder="Enter Address Line 1..." size="lg" %}
-                {% for error in address_form.line_1.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-
-              <div class="inline-field">
-                <label for="{{ address_form.line_2.id_for_label }}">Line 2:</label>
-                {% include "components/input.html" with id=address_form.line_2.auto_id name=address_form.line_2.html_name type="text" variant="light" placeholder="Enter Address Line 2..." size="lg" %}
-                {% for error in address_form.line_2.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-
-              <div class="inline-field">
-                <label for="{{ address_form.country.id_for_label }}">Country:</label>
-                {% include "components/input.html" with id=address_form.country.auto_id name=address_form.country.html_name type="text" variant="light" placeholder="Enter Country..." size="lg" %}
-                {% for error in address_form.country.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <div class="gig-form-row">
-              <div class="inline-field">
-                <label for="{{ address_form.city.id_for_label }}">City:</label>
-                {% include "components/input.html" with id=address_form.city.auto_id name=address_form.city.html_name type="text" variant="light" placeholder="Enter City..." size="lg" %}
-                {% for error in address_form.city.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-
-              <div class="inline-field">
-                <label for="{{ address_form.state_or_province.id_for_label }}">State/Province:</label>
-                {% include "components/input.html" with id=address_form.state_or_province.auto_id name=address_form.state_or_province.html_name type="text" variant="light" placeholder="Enter State/Province..." size="lg" %}
-                {% for error in address_form.state_or_province.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-
-              <div class="inline-field">
-                <label for="{{ address_form.post_code.id_for_label }}">Post Code:</label>
-                {% include "components/input.html" with id=address_form.post_code.auto_id name=address_form.post_code.html_name type="text" variant="light" placeholder="Enter Post Code..." size="lg" %}
-                {% for error in address_form.post_code.errors %}
-                  <div class="error">{{ error }}</div>
-                {% endfor %}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="gig-form-venue-section">
-          <h2 class="gig-form-headings">Venue Details</h2>
-          <div class="form-section venue-section inline">
-            <div class="inline-field">
-              <label for="{{ venue_form.name.id_for_label }}">Venue Name</label>
-              {% include "components/input.html" with id=venue_form.name.auto_id name=venue_form.name.html_name type="text" variant="light" placeholder="Enter Venue Name..." size="lg" %}
-              {% for error in venue_form.name.errors %}
-                <div class="error">{{ error }}</div>
-              {% endfor %}
-            </div>
-
-            <div class="inline-field">
-              <label for="{{ venue_form.venue_picture.id_for_label }}">Venue Photo:</label>
-              {% include "components/input.html" with id=venue_form.venue_picture.auto_id name=venue_form.venue_picture.html_name type="file" variant="light" placeholder="Choose a Venue Photo..." size="lg" %}
-              {% for error in venue_form.venue_picture.errors %}
-                <div class="error">{{ error }}</div>
-              {% endfor %}
-            </div>
-
-            <div class="inline-field">
-              <label for="{{ venue_form.description.id_for_label }}">Venue Description</label>
-              {% include "components/input.html" with id=venue_form.venue_description.auto_id name=venue_form.description.html_name type="textarea" variant="light" placeholder="Enter Venue Description..." size="lg" %}
-              {% for error in venue_form.description.errors %}
-                <div class="error">{{ error }}</div>
-              {% endfor %}
-            </div>
-          </div>
-        </div>
-
-        {% include "components/button.html" with id="gig-form-submit-button" type="submit" variant="primary" text="Submit Form" size="md" %}
-      </form>
+  <div class="gig-forms-container">
+    {% for field in gig_form %}
+    {% if field.errors %}
+    <div class="error-summary">
+      <strong>{{ field.label }}:</strong>
+      <ul>
+        {% for error in field.errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
     </div>
+    {% endif %}
+    {% endfor %}
+
+    {% for field in address_form %}
+    {% if field.errors %}
+    <div class="error-summary">
+      <strong>{{ field.label }}:</strong>
+      <ul>
+        {% for error in field.errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    {% for field in venue_form %}
+    {% if field.errors %}
+    <div class="error-summary">
+      <strong>{{ field.label }}:</strong>
+      <ul>
+        {% for error in field.errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <form method="post" action="{% url 'create-gig' artist.slug %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="artist" value="{{ artist.slug }}">
+      <input type="hidden" name="is_approved" value="false">
+
+      <div id="gig-form-gig-section">
+        <h2 class="gig-form-headings">Gig Details</h2>
+        <div class="form-section gig-section">
+          <div class="gig-form-row">
+            <label for="gig-date">Date:</label>
+            <div class="inline-field">
+              {% include "components/input.html" with id="gig-date" name="gig-date" type="text" variant="light" placeholder="dd/mm/yyyy --:--" size="lg" %}
+              {% for error in gig_form.date.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="gig-form-row">
+            <label for="gig-price">Price:</label>
+            <div class="inline-field">
+              {% include "components/input.html" with id="gig-price" name="gig-price" type="number" variant="light" placeholder="Enter Gig Price..." size="lg" %}
+              {% for error in gig_form.price.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="gig-form-row">
+            <label for="gig-capacity">Capacity:</label>
+            <div class="inline-field">
+              {% include "components/input.html" with id="gig-capacity" name="gig-capacity" type="number" variant="light" placeholder="Enter Gig Capacity..." size="lg" %}
+              {% for error in gig_form.capacity.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <label for="gig-photo">Gig Photo:</label>
+            <div class="inline-field">
+              <input id="gig-photo" name="gig-gig_picture" type="file" accept="image/*" class="oa-input">
+              {% for error in gig_form.gig_picture.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+              <img id="gig-photo-preview" class="photo-preview" alt="Gig photo preview" />
+            </div>
+          </div>
+
+          <div class="gig-form-row">
+            <label for="gig-description">Gig Description:</label>
+            <label for="gig-desc-template" class="template-label">Use a concert description template:</label>
+            <select id="gig-desc-template" class="oa-input template-select">
+              <option value="">Select a template…</option>
+              <option value="Enjoy an exciting live performance featuring great music, lively energy, and an unforgettable crowd atmosphere.">Exciting live performance</option>
+              <option value="Experience a dynamic concert packed with powerful sound, engaging performances, and feel-good vibes from start to finish.">Dynamic + feel-good vibes</option>
+              <option value="Relax and unwind with a live music event showcasing talented artists and an inviting, easygoing atmosphere.">Relaxed + easygoing</option>
+            </select>
+            <div class="inline-field">
+              {% include "components/input.html" with id="gig-description" name="gig-description" type="textarea" variant="light" placeholder="Enter Gig Description..." size="lg" %}
+              {% for error in gig_form.description.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="gig-form-address-section">
+        <h2 class="gig-form-headings">Venue Address Details</h2>
+        <div class="form-section address-section inline">
+          <div class="gig-form-row">
+            <div class="inline-field">
+              <label for="address-line_1">Line 1:</label>
+              <div class="address-autocomplete-wrapper">
+                {% include "components/input.html" with id="address-line_1" name="address-line_1" type="text" variant="light" placeholder="Start typing an address..." size="lg" %}
+                <ul id="address-autocomplete-list"></ul>
+              </div>
+              {% for error in address_form.line_1.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="inline-field">
+              <label for="address-line_2">Line 2:</label>
+              {% include "components/input.html" with id="address-line_2" name="address-line_2" type="text" variant="light" placeholder="Enter Address Line 2..." size="lg" %}
+              {% for error in address_form.line_2.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="inline-field">
+              <label for="address-country">Country:</label>
+              {% include "components/input.html" with id="address-country" name="address-country" type="text" variant="light" placeholder="Enter Country..." size="lg" %}
+              {% for error in address_form.country.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="gig-form-row">
+            <div class="inline-field">
+              <label for="address-city">City:</label>
+              {% include "components/input.html" with id="address-city" name="address-city" type="text" variant="light" placeholder="Enter City..." size="lg" %}
+              {% for error in address_form.city.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="inline-field">
+              <label for="address-state_or_province">State/Province:</label>
+              {% include "components/input.html" with id="address-state_or_province" name="address-state_or_province" type="text" variant="light" placeholder="Enter State/Province..." size="lg" %}
+              {% for error in address_form.state_or_province.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="inline-field">
+              <label for="address-post_code">Post Code:</label>
+              {% include "components/input.html" with id="address-post_code" name="address-post_code" type="text" variant="light" placeholder="Enter Post Code..." size="lg" %}
+              {% for error in address_form.post_code.errors %}
+              <div class="error">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="gig-form-venue-section">
+        <h2 class="gig-form-headings">Venue Details</h2>
+        <div class="form-section venue-section inline">
+          <div class="inline-field">
+            <label for="venue-name">Venue Name</label>
+            {% include "components/input.html" with id="venue-name" name="venue-name" type="text" variant="light" placeholder="Enter Venue Name..." size="lg" %}
+            {% for error in venue_form.name.errors %}
+            <div class="error">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="inline-field">
+            <label for="venue-photo">Venue Photo:</label>
+            <input id="venue-photo" name="venue-venue_picture" type="file" accept="image/*" class="oa-input">
+            {% for error in venue_form.venue_picture.errors %}
+            <div class="error">{{ error }}</div>
+            {% endfor %}
+            <img id="venue-photo-preview" class="photo-preview" alt="Venue photo preview" />
+          </div>
+
+          <div class="inline-field">
+            <label for="venue-description">Venue Description</label>
+            <label for="venue-desc-template" class="template-label">Use a venue description template:</label>
+            <select id="venue-desc-template" class="oa-input template-select">
+              <option value="">Select a template…</option>
+              <option value="A versatile live music space offering great sound, comfortable viewing areas, and a welcoming atmosphere for all audiences.">Versatile + welcoming</option>
+              <option value="A modern performance venue designed for energetic shows, featuring professional lighting, quality acoustics, and accessible facilities.">Modern + energetic shows</option>
+              <option value="A large-scale concert venue built for memorable live events, with spacious layouts and immersive production setups.">Large-scale + immersive</option>
+            </select>
+            {% include "components/input.html" with id="venue-description" name="venue-description" type="textarea" variant="light" placeholder="Enter Venue Description..." size="lg" %}
+            {% for error in venue_form.description.errors %}
+            <div class="error">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      {% include "components/button.html" with id="gig-form-submit-button" type="submit" variant="primary" text="Submit Form" size="md" %}
+    </form>
+  </div>
   {% endif %}
 </section>
 {% endblock %}
