@@ -47,7 +47,6 @@
     flex-direction: column;
     flex: 1 1 30%;
     font-weight: bold;
-
 }
 
 .gig-form-headings {
@@ -76,4 +75,54 @@
     cursor: pointer;
     font-weight: bold;
     color: white;
+}
+
+.template-label {
+    display: block;
+    margin-top: 6px;
+}
+
+.template-select {
+    max-width: 420px;
+}
+
+.photo-preview {
+    display: none;
+    max-width: 260px;
+    border-radius: 12px;
+    margin-top: 10px;
+}
+
+.address-autocomplete-wrapper {
+    position: relative;
+}
+
+#address-autocomplete-list {
+    display: none;
+    position: absolute;
+    z-index: 9999;
+    background: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 8px;
+    max-width: 480px;
+    width: 100%;
+    margin-top: 2px;
+    padding: 0;
+}
+
+#address-autocomplete-list li {
+    list-style: none;
+    padding: 10px 14px;
+    cursor: pointer;
+    color: #fff;
+    font-size: 0.9rem;
+    border-bottom: 1px solid #333;
+}
+
+#address-autocomplete-list li:last-child {
+    border-bottom: none;
+}
+
+#address-autocomplete-list li:hover {
+    background: #2a2a2a;
 }
