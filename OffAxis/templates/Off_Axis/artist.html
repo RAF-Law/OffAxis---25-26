@@ -459,5 +459,23 @@
             </div>
         {% endif %}
 
+        <section>
+        </section>
+
+        <section class="setupstripe">
+        {% if user.is_staff or user == artist.user  %}
+            <h2> {{ artist.user.username }}'s Stripe Account: </h2>
+            {% if artist.onboarded == False %}
+                <a href="{% url 'stripe_set_up' %}">
+                    {% include "components/button.html" with id="Set-up-stripe-button" type="submit" variant="primary" text="Set up your stripe account" size="sm" %}
+                </a>
+            {% else %}
+                <a href="{% url 'stripe_set_up' %}">
+                    {% include "components/button.html" with id="view-stripe" type="submit" variant="primary" text="View stripe dashboard" size="sm" %}
+                </a>
+            {% endif %}
+        {% endif %}
+        </section>
+
     </section>
 {% endblock %}

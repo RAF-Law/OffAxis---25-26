@@ -61,7 +61,7 @@
   background: linear-gradient(90deg, var(--oa-pink), var(--oa-yellow), var(--oa-green), var(--oa-blue));
 }
 
-.btn-rainbow:hover {
+.btn-rainbow:not(:disabled):hover {
   filter: saturate(175%);
 }
 

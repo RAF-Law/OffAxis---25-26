@@ -6,8 +6,8 @@ from typing import Any, Optional
 from django.conf import settings
 
 from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
-from OffAxis.helpers.pretix_reservation import reserve_cart_in_pretix, PretixReservationError
-from OffAxis.models import Cart
+from OffAxis.helpers.pretix_reservation import reserve_order_in_pretix, PretixReservationError
+from OffAxis.models import Order
 
 
 class PretixOrderError(Exception):
@@ -33,8 +33,8 @@ def _org_event() -> tuple[str, str]:
     return org, event
 
 
-def create_pretix_order_from_cart(
-    cart: Cart,
+def create_pretix_order_from_order(
+    order: Order,
     *,
     email: str,
     locale: str = "en",
@@ -47,30 +47,30 @@ def create_pretix_order_from_cart(
 
     # Ensure we have a valid reservation token to consume
     try:
-        if (not cart.pretix_reservation_token) or cart.reservation_expired():
-            reserve_cart_in_pretix(cart)
+        if (not order.pretix_reservation_token) or order.reservation_expired():
+            reserve_order_in_pretix(order)
     except PretixReservationError as e:
         raise PretixOrderError(str(e)) from e
 
-    token = cart.pretix_reservation_token
+    token = order.pretix_reservation_token
     if not token:
         raise PretixOrderError("Cart reservation token missing; cannot create Pretix order.")
 
     # Build the Pretix positions (Pretix expects one position per ticket; no quantity field)
     positions: list[dict[str, Any]] = []
 
-    for cart_item in cart.cartitem_set.select_related("gig").all():
-        gig = cart_item.gig
+    for order_item in order.orderitem_set.select_related("gig").all():
+        gig = order_item.gig
         if not getattr(gig, "pretix_item_id", None):
             raise PretixOrderError(f"Gig {gig.id} missing pretix_item_id mapping.")
 
-        for _ in range(cart_item.quantity):
+        for _ in range(order_item.quantity):
             pos: dict[str, Any] = {"item": int(gig.pretix_item_id)}
             if getattr(gig, "pretix_variation_id", None) is not None:
                 pos["variation"] = int(gig.pretix_variation_id)
             positions.append(pos)
     if not positions:
-        raise PretixOrderError("Cart is empty: nothiing to order.")
+        raise PretixOrderError("Order is empty: nothiing to order.")
 
     path = f"/api/v1/organizers/{org}/events/{event}/orders/"
     payload: dict[str, Any] = {

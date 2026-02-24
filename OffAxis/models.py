@@ -2,7 +2,6 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
-from .helpers.stripe import create_product
 from django.utils import timezone
 
 
@@ -31,28 +30,13 @@ class Artist(models.Model):
     social_links = models.ManyToManyField("SocialLink", blank=True)
     genre_tags = models.ManyToManyField("GenreTag", blank=True)
     slug = models.SlugField(unique=True, default="default-slug")
-    credit = models.OneToOneField(
-        "Credit", on_delete=models.CASCADE, related_name="artist_credit", null=True
-    )
 
-    def get_all_transactions(self):
-        return CreditTransaction.objects.filter(to_artist=self)
-
-    def get_pending_transactions(self):
-        return CreditTransaction.objects.filter(to_artist=self, status="pending")
-
-    def get_accepted_transactions(self):
-        return CreditTransaction.objects.filter(to_artist=self, status="accepted")
-
-    def credit_balance(self):
-        return self.credit.balance
+    stripe_account_id = models.CharField(max_length=255, blank=True, null=True)
+    onboarded = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         self.slug = slugify(self.user.username)
         super().save(*args, **kwargs)
-        if not self.credit:
-            self.credit = Credit.objects.create()
-            super().save(update_fields=["credit"])
 
     def __str__(self):
         return self.user.username
@@ -113,7 +97,7 @@ class Gig(models.Model):
     venue = models.ForeignKey("Venue", on_delete=models.CASCADE)
     supporting_artists = models.ManyToManyField(
         "Artist", blank=True, related_name="supporting_artists"
-    )
+    ) #strip out in the future
     date = models.DateTimeField()
     price = models.DecimalField(max_digits=19, decimal_places=2)
     booking_fee = models.DecimalField(max_digits=19, decimal_places=2, default=1.25)
@@ -158,14 +142,6 @@ class Gig(models.Model):
     def approve(self):
         self.is_approved = True
 
-        if not self.stripe_product_id:
-            product = create_product(
-                name=self.name(with_city=True, with_date=True),
-                price=self.full_price(),
-                description=self.description,
-            )
-            self.stripe_product_id = product.id
-
         self.save()
 
 
@@ -207,8 +183,73 @@ class Address(models.Model):
 class Cart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    pretix_reservation_token = models.CharField(max_length=255, blank=True, null=True)
+class CartItem(models.Model):
+    cart = models.ForeignKey("Cart", on_delete=models.CASCADE)
+    gig = models.ForeignKey("Gig", on_delete=models.CASCADE)
+    quantity = models.IntegerField()
+    total_price = models.DecimalField(max_digits=19, decimal_places=2)
 
+class Festival(models.Model):
+    name = models.TextField(max_length=256)
+    description = models.TextField(max_length=1024)
+    start_date = models.DateTimeField()
+    end_date = models.DateTimeField()
+    artists = models.ManyToManyField("Artist", blank=True)
+    youtube_video_url = models.URLField(blank=True)
+    slug = models.SlugField(unique=True, default="")
+    is_active = models.BooleanField(default=True)
+    festival_photo_url = models.URLField(blank=True)
+
+    def save(self, *args, **kwargs):
+        # Generate slug from username
+        self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+class CMS(models.Model):
+    just_announced_gigs = models.ManyToManyField(
+        "Gig", blank=True, related_name="just_announced_in_cms"
+    )
+    featured_gigs = models.ManyToManyField(
+        "Gig", blank=True, related_name="featured_in_cms"
+    )
+    artist_of_the_week = models.ForeignKey(
+        "Artist", on_delete=models.CASCADE, null=True
+    )
+
+class ArtistCoupon(models.Model):
+    artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
+    code = models.CharField(max_length=50)
+    value = models.DecimalField(max_digits=6, decimal_places=2)
+    is_active = models.BooleanField(default=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+class Order(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    cart = models.ForeignKey(Cart, on_delete=models.PROTECT)
+
+    total_amount = models.DecimalField(max_digits=19, decimal_places=2, default = 0)
+
+    stripe_payment_intent_id = models.CharField(max_length=255)
+
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("pending", "Pending"),
+            ("paid", "Paid"),
+            ("failed", "Failed"),
+            ("refunded", "Refunded"),
+        ],
+        default="pending",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    failed_at = models.DateTimeField(null=True, blank=True)
+    failure_reason = models.TextField(blank=True, null=True)
+
+    pretix_reservation_token = models.CharField(max_length=255, blank=True, null=True)
     pretix_reservation_expires_at = models.DateTimeField(blank=True, null=True)
 
     def set_reservation(self, token, expires_at):
@@ -230,73 +271,29 @@ class Cart(models.Model):
             return True
         return timezone.now() >= self.pretix_reservation_expires_at
 
-
-class CartItem(models.Model):
-    cart = models.ForeignKey("Cart", on_delete=models.CASCADE)
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
     gig = models.ForeignKey("Gig", on_delete=models.CASCADE)
     quantity = models.IntegerField()
-    total_price = models.DecimalField(max_digits=19, decimal_places=2)
+    price_at_purchase = models.DecimalField(max_digits=19, decimal_places=2)
+    subtotal = models.DecimalField(max_digits=19, decimal_places=2)
 
+class OrderArtistTotal(models.Model): #a snapshot of payment. needed as payment processing might be unstable
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
+    amount = models.DecimalField(max_digits=19, decimal_places=2)
 
-class Festival(models.Model):
-    name = models.TextField(max_length=256)
-    description = models.TextField(max_length=1024)
-    start_date = models.DateTimeField()
-    end_date = models.DateTimeField()
-    artists = models.ManyToManyField("Artist", blank=True)
-    youtube_video_url = models.URLField(blank=True)
-    slug = models.SlugField(unique=True, default="")
-    is_active = models.BooleanField(default=True)
-    festival_photo_url = models.URLField(blank=True)
+class CartCoupon(models.Model):
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE)
+    artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
+    coupon = models.ForeignKey(ArtistCoupon, on_delete=models.CASCADE)
+    applied_at = models.DateTimeField(auto_now_add=True)
 
-    def save(self, *args, **kwargs):
-        # Generate slug from username
-        self.slug = slugify(self.name)
-        super().save(*args, **kwargs)
+    class Meta:
+        unique_together = ("cart", "artist")
 
-
-class Credit(models.Model):
-    balance = models.IntegerField(default=2)
-
-    def __str__(self):
-        return f"Credit - Balance: {self.balance}"
-
-
-class CreditTransaction(models.Model):
-    STATUS_CHOICES = [
-        ("pending", "Pending"),
-        ("accepted", "Accepted"),
-        ("rejected", "Rejected"),
-    ]
-
-    from_artist = models.ForeignKey(
-        "Artist", on_delete=models.CASCADE, related_name="sent_transactions", null=True
-    )
-    to_artist = models.ForeignKey(
-        "Artist",
-        on_delete=models.CASCADE,
-        related_name="received_transactions",
-        null=True,
-    )
-    amount = models.IntegerField()
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
-    timestamp = models.DateTimeField(auto_now_add=True)
-    gig = models.ForeignKey("Gig", on_delete=models.Case, null=True)
-
-    def __str__(self):
-        return (
-            f"{self.from_artist.user.username} supported"
-            f"{self.to_artist.user.username} with {self.amount} credits; Status: {self.status}"
-        )
-
-
-class CMS(models.Model):
-    just_announced_gigs = models.ManyToManyField(
-        "Gig", blank=True, related_name="just_announced_in_cms"
-    )
-    featured_gigs = models.ManyToManyField(
-        "Gig", blank=True, related_name="featured_in_cms"
-    )
-    artist_of_the_week = models.ForeignKey(
-        "Artist", on_delete=models.CASCADE, null=True
-    )
+class OrderCoupon(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
+    coupon_code = models.CharField(max_length=100)
+    discount_value = models.DecimalField(max_digits=10, decimal_places=2)

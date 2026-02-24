@@ -8,7 +8,7 @@ from django.conf import settings
 from django.utils.dateparse import parse_datetime
 
 from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
-from OffAxis.models import Cart
+from OffAxis.models import Order
 
 
 class PretixReservationError(Exception):
@@ -33,7 +33,7 @@ def _parse_expires_at(value: str) -> datetime:
     return dt
 
 
-def reserve_cart_in_pretix(cart: Cart) -> PretixReservationResult:
+def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
     """
     Creates a Pretix cart positions for the current local cart.
     This will store the token and expiry on the cart model.
@@ -46,30 +46,30 @@ def reserve_cart_in_pretix(cart: Cart) -> PretixReservationResult:
         )
 
     # if we already have a valid reservation, lets reuse it
-    if cart.pretix_reservation_token and not cart.reservation_expired():
+    if order.pretix_reservation_token and not order.reservation_expired():
         return PretixReservationResult(
-            token=cart.pretix_reservation_token,
-            expires_at=cart.pretix_reservation_expires_at,
+            token=order.pretix_reservation_token,
+            expires_at=order.pretix_reservation_expires_at,
         )
 
     positions: list[dict[str, Any]] = []
 
-    for cart_item in cart.cartitem_set.select_related("gig").all():
-        gig = cart_item.gig
+    for order_item in order.orderitem_set.select_related("gig").all():
+        gig = order_item.gig
 
         if not getattr(gig, "pretix_item_id", None):
             raise PretixReservationError(
                 f"Gig {gig.id} missing pretix_item_id_mapping."
             )
 
-        for _ in range(cart_item.quantity):
+        for _ in range(order_item.quantity):
             payload: dict[str, Any] = {"item": gig.pretix_item_id}
             if getattr(gig, "pretix_variation_id", None):
                 payload["variation"] = gig.pretix_variation_id
             positions.append(payload)
 
     if not positions:
-        raise PretixReservationError("Cart is empty; There is nothing to reserve.")
+        raise PretixReservationError("Order is empty; There is nothing to reserve.")
 
     # The Pretix endpoint for cart/reservation positions
     path = f"/api/v1/organizers/{org}/events/{event}/cart/positions/"
@@ -88,6 +88,6 @@ def reserve_cart_in_pretix(cart: Cart) -> PretixReservationResult:
         raise PretixReservationError(f"Unexpected Pretix reservation response: {data}")
 
     expires_at = _parse_expires_at(expires_raw)
-    cart.set_reservation(token=token, expires_at=expires_at)
+    order.set_reservation(token=token, expires_at=expires_at)
 
     return PretixReservationResult(token=token, expires_at=expires_at)
