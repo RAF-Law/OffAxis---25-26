@@ -192,4 +192,5 @@ PRETIX_BASE_URL = os.environ.get("PRETIX_BASE_URL", "").rstrip("/")
 PRETIX_API_TOKEN = os.environ.get("PRETIX_API_TOKEN", "")
 PRETIX_ORGANIZER = os.environ.get("PRETIX_ORGANIZER", "")
 PRETIX_EVENT = os.environ.get("PRETIX_EVENT", "")
-
+PRETIX_WEBHOOK_USERNAME = os.environ.get("PRETIX_WEBHOOK_USERNAME", "")
+PRETIX_WEBHOOK_PASSWORD = os.environ.get("PRETIX_WEBHOOK_PASSWORD", "")
