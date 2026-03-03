@@ -24,10 +24,11 @@ from django.http.response import (
     HttpResponseForbidden,
 )
 from OffAxis.helpers.pretix_catalogue import PretixCatalogue, PretixCatalogueError
-from django.http import QueryDict
+from django.http import QueryDict, JsonResponse
 from .helpers.cart import get_or_create_cart
 from .helpers.stripe_webhook import *
 from .helpers.checkout import *
+from .helpers.webhook_auth import verify_pretix_webhook_auth
 from django.urls import reverse
 from django.core.cache import cache
 from django.utils.timezone import now
@@ -1045,6 +1046,18 @@ def export_gig_tickets(request, id):
         )
 
     return response
+
+
+@csrf_exempt
+def pretix_webhook(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    if not verify_pretix_webhook_auth(request):
+        return JsonResponse({"error": "Invalid or missing webhook auth"}, status=403)
+        
+    # at the moment we accept authenticated Pretix webhooks;
+    # Pretix event processing to be integreated in a subsequent issue.
+    return JsonResponse({"success": True}, status=200)
 
 @csrf_exempt
 def stripe_webhook(request):

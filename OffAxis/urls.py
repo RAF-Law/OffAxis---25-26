@@ -102,6 +102,7 @@ urlpatterns = [
         name="delete_social_link",
     ),
     path("stripe/webhook/", views.stripe_webhook, name="stripe_webhook"),
+    path("pretix/webhook/", views.pretix_webhook, name="pretix_webhook"),
     path("scan-tickets/", views.scan_tickets, name="scan_tickets"),
     path("scan-tickets/<int:id>", views.ticket_scanner, name="ticket_scanner"),
     path("scan-tickets-api/<str:code>", views.scan_ticket_api, name="scan_ticket_api"),
