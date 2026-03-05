@@ -2,6 +2,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 from django.core.files.uploadedfile import SimpleUploadedFile
+from datetime import datetime, timezone
 
 from OffAxis.models import Artist, Gig, Venue, Address, Client
 
@@ -46,6 +47,32 @@ class CreateGigTests(TestCase):
             "gig-gig_picture": make_image("gig.png"),
             "venue-venue_picture": make_image("venue.png"),
         }
+
+    def create_existing_gig(self, venue_name="Test Venue", date=None):
+        if date is None:
+            date = datetime(2026, 6, 1, 19, 0, tzinfo=timezone.utc)
+        address = Address.objects.create(
+            line_1="123 Test Street",
+            line_2="Test Area",
+            city="Glasgow",
+            state_or_province="Scotland",
+            post_code="G1 1AA",
+            country="United Kingdom",
+        )
+        venue = Venue.objects.create(
+            name=venue_name,
+            address=address,
+            description="A great venue.",
+        )
+        return Gig.objects.create(
+            artist=self.artist,
+            venue=venue,
+            date=date,
+            price=15.00,
+            capacity=200,
+            description="A great gig.",
+            booking_fee=1.25,
+        )
 
     def test_create_gig_page_loads(self):
         response = self.client.get(reverse("create-gig", args=[self.artist.slug]))
@@ -169,3 +196,51 @@ class CreateGigTests(TestCase):
             data=self.get_valid_post_data(),
         )
         self.assertEqual(Gig.objects.count(), 1)
+
+    def test_venue_conflict_same_time_blocks_submission(self):
+        self.create_existing_gig(venue_name="Test Venue", date=datetime(2026, 6, 1, 19, 0, tzinfo=timezone.utc))
+        response = self.client.post(
+            reverse("create-gig", args=[self.artist.slug]),
+            data=self.get_valid_post_data(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Gig.objects.count(), 1)
+        self.assertContains(response, "A gig is already scheduled at this venue on this date.")
+
+    def test_venue_conflict_within_5_hours_blocks_submission(self):
+        self.create_existing_gig(venue_name="Test Venue", date=datetime(2026, 6, 1, 17, 0, tzinfo=timezone.utc))
+        response = self.client.post(
+            reverse("create-gig", args=[self.artist.slug]),
+            data=self.get_valid_post_data(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Gig.objects.count(), 1)
+        self.assertContains(response, "A gig is already scheduled at this venue on this date.")
+
+    def test_venue_conflict_outside_5_hours_allows_submission(self):
+        self.create_existing_gig(venue_name="Test Venue", date=datetime(2026, 6, 1, 8, 0, tzinfo=timezone.utc))
+        response = self.client.post(
+            reverse("create-gig", args=[self.artist.slug]),
+            data=self.get_valid_post_data(),
+        )
+        self.assertRedirects(response, reverse("artist", args=[self.artist.slug]))
+        self.assertEqual(Gig.objects.count(), 2)
+
+    def test_venue_conflict_different_venue_allows_submission(self):
+        self.create_existing_gig(venue_name="Different Venue", date=datetime(2026, 6, 1, 19, 0, tzinfo=timezone.utc))
+        response = self.client.post(
+            reverse("create-gig", args=[self.artist.slug]),
+            data=self.get_valid_post_data(),
+        )
+        self.assertRedirects(response, reverse("artist", args=[self.artist.slug]))
+        self.assertEqual(Gig.objects.count(), 2)
+
+    def test_venue_conflict_case_insensitive(self):
+        self.create_existing_gig(venue_name="test venue", date=datetime(2026, 6, 1, 19, 0, tzinfo=timezone.utc))
+        response = self.client.post(
+            reverse("create-gig", args=[self.artist.slug]),
+            data=self.get_valid_post_data(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Gig.objects.count(), 1)
+        self.assertContains(response, "A gig is already scheduled at this venue on this date.")

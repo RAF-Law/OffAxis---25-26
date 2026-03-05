@@ -80,11 +80,9 @@ def artists_view(request):
     context["artists"] = artists
     return render(request, "Off_Axis/artists.html", context)
 
-
 def create_gig(request, slug):
     artist = get_object_or_404(Artist, slug=slug)
 
-    # For GET requests, create unbound forms
     address_form = AddressForm(prefix="address")
     venue_form = VenueForm(prefix="venue")
     gig_form = GigForm(prefix="gig")
@@ -110,6 +108,28 @@ def create_gig(request, slug):
             print(gig_form.errors)
 
         if address_form.is_valid() and venue_form.is_valid() and gig_form.is_valid():
+            from datetime import timedelta
+
+            requested_date = gig_form.cleaned_data["date"]
+            requested_venue_name = venue_form.cleaned_data["name"].strip().lower()
+            buffer = timedelta(hours=5)
+
+            conflict = Gig.objects.filter(
+                venue__name__iexact=requested_venue_name,
+                date__gte=requested_date - buffer,
+                date__lte=requested_date + buffer,
+            ).exists()
+
+            if conflict:
+                context = {
+                    "address_form": address_form,
+                    "venue_form": venue_form,
+                    "gig_form": gig_form,
+                    "artist": artist,
+                    "venue_conflict_error": "A gig is already scheduled at this venue on this date.",
+                }
+                return render(request, "Off_Axis/create_gig.html", context)
+
             address = address_form.save()
             venue = venue_form.save(commit=False)
             venue.address = address
