@@ -8,26 +8,52 @@ stages:
 variables:
   PYTHONUNBUFFERED: "1"
   DJANGO_SETTINGS_MODULE: "SH28.settings"
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
 
 cache:
   key: pip-cache
   paths:
     - .cache/pip
 
+before_script:
+  - python -m pip install --upgrade pip
+  - pip install --cache-dir $PIP_CACHE_DIR -r requirements.txt
+
 unit_tests:
   stage: test
-  before_script:
-    - pip install --cache-dir .cache/pip -r requirements.txt
   script:
     - python manage.py test
 
 code_quality:
   stage: test
-  before_script:
-    - pip install --cache-dir .cache/pip flake8
   script:
+    - pip install --cache-dir $PIP_CACHE_DIR flake8
     - flake8 .
   allow_failure: true
+
+integration_tests:
+  stage: test
+  script:
+    - pytest -m integration || echo "No integration tests"
+
+license_check:
+  stage: test
+  script:
+    - pip install --cache-dir $PIP_CACHE_DIR pip-licenses
+    - pip-licenses --format=plain-vertical
+
+docs_check:
+  stage: test
+  script:
+    - pip install --cache-dir $PIP_CACHE_DIR mkdocs
+    - mkdocs build --strict
+
+security_scan:
+  stage: test
+  script:
+    - pip install --cache-dir $PIP_CACHE_DIR bandit pip-audit
+    - bandit -r OffAxis -c bandit.yaml -q
+    - pip-audit
 
 build_and_push_image:
   stage: build

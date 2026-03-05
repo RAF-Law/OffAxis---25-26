@@ -1,0 +1,4 @@
+site_name: SH28 Documentation
+
+nav:
+  - Home: index.md
