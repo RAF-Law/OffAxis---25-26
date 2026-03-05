@@ -13,6 +13,12 @@
 <section class="profile-gig-form">
   {% if user.is_staff or user == artist.user %}
   <div class="gig-forms-container">
+    {% if venue_conflict_error %}
+    <div class="error-summary">
+      <strong>{{ venue_conflict_error }}</strong>
+    </div>
+    {% endif %}
+
     {% for field in gig_form %}
     {% if field.errors %}
     <div class="error-summary">
