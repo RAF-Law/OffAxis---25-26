@@ -2,3 +2,24 @@ site_name: SH28 Documentation
 
 nav:
   - Home: index.md
+
+  - System Design:
+      - Architecture: architecture.md
+      - API: api.md
+
+  - Integrations:
+      - Pretix:
+          - Pretix Data and API: pretix/pretix-data-and-api.md
+      - Stripe:
+          - Stripe Connect: stripe/stripe-connect.md
+
+  - E-commerce:
+      - Constraints and Risks: ecommerce/constraints-risks.md
+      - WooCommerce vs Pretix: ecommerce/woocommerce-vs-pretix.md
+
+  - Development:
+      - Development Setup: development.md
+      - CI/CD Pipeline: ci-cd.md
+
+  - Handover:
+      - Handover Guide: handover.md

@@ -61,6 +61,7 @@ Run `python manage.py runserver`, then visit any of the above paths in your brow
 | Reem Yaser | | 2914429R@student.gla.ac.uk |
 | Calum McCarthy | |2655113M@student.gla.ac.uk |
 | Ostap Babych | | 2951499B@student.gla.ac.uk |
+| Lawrence Zhang | | 2857103Z@student.gla.ac.uk |
 | Chenyao Wu | Coach | 2601386W@student.gla.ac.uk |
 
 
