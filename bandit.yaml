@@ -1,0 +1,8 @@
+exclude_dirs:
+  - tests_offaxis
+  - LastYearProject
+  - migrations
+  - venv
+
+skips:
+  - B112 #skip try-except-continue checks
