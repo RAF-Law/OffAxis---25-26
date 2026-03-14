@@ -127,3 +127,20 @@ class PretixOrderCreationTests(TestCase):
 
         with self.assertRaises(PretixOrderError):
             create_pretix_order_from_order(self.order, email="a@test.com")
+        
+    def test_create_order_from_cart_stores_checkout_email(self):
+        item = CartItem.objects.create(
+            cart=self.cart,
+            gig=self.gig,
+            quantity=1,
+            total_price=self.gig.full_price(),
+        )
+            
+        order = create_order_from_cart(
+            self.cart,
+            [item],
+            item.total_price,
+            customer_email="test@example.com",
+        )
+            
+        self.assertEqual(order.checkout_email, "test@example.com")
