@@ -13,9 +13,10 @@ class PretixClient:
 
     def _headers(self) -> dict:
         # Builds request headers for Pretix token authentication.
-        return {"Authorization": f"Token {self.token}",
-                "Content-Type": "application/json",
-                }
+        return {
+            "Authorization": f"Token {self.token}",
+            "Content-Type": "application/json",
+        }
 
     def get(self, path: str, params: dict | None = None) -> dict:
         url = f"{self.base_url}{path}"

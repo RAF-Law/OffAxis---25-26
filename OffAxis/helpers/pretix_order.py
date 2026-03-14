@@ -6,7 +6,11 @@ from typing import Any, Optional
 from django.conf import settings
 
 from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
-from OffAxis.helpers.pretix_reservation import reserve_order_in_pretix, PretixReservationError
+from OffAxis.helpers.pretix_reservation import (
+    reserve_order_in_pretix,
+    PretixReservationError,
+)
+from OffAxis.helpers.pretix_logging import pretix_log
 from OffAxis.models import Order
 
 
@@ -54,7 +58,9 @@ def create_pretix_order_from_order(
 
     token = order.pretix_reservation_token
     if not token:
-        raise PretixOrderError("Cart reservation token missing; cannot create Pretix order.")
+        raise PretixOrderError(
+            "Cart reservation token missing; cannot create Pretix order."
+        )
 
     # Build the Pretix positions (Pretix expects one position per ticket; no quantity field)
     positions: list[dict[str, Any]] = []
@@ -70,7 +76,17 @@ def create_pretix_order_from_order(
                 pos["variation"] = int(gig.pretix_variation_id)
             positions.append(pos)
     if not positions:
-        raise PretixOrderError("Order is empty: nothiing to order.")
+        raise PretixOrderError("Order is empty: nothing to order.")
+
+    pretix_log(  # log order creation
+        "info",
+        "pretix.order_create.start",
+        message="Creating Pretix order from local order",
+        order_id=order.id,
+        organizer=org,
+        pretix_event=event,
+        extra={"sales_channel": sales_channel, "positions_count": len(positions)},
+    )
 
     path = f"/api/v1/organizers/{org}/events/{event}/orders/"
     payload: dict[str, Any] = {
@@ -88,10 +104,30 @@ def create_pretix_order_from_order(
     try:
         data = client.post(path, json=payload)
     except PretixAPIError as e:
+        pretix_log(  # log order creation: failure
+            "error",
+            "pretix.order_create.failed",
+            message="Pretix order creation failed",
+            order_id=order.id,
+            organizer=org,
+            pretix_event=event,
+            extra={"sales_channel": sales_channel, "positions_count": len(positions)},
+            exc=e,
+        )
         raise PretixOrderError(str(e)) from e
     code = data.get("code")
     status = data.get("status")
     url = data.get("url")
     if not code or not status:
         raise PretixOrderError(f"Unexpected Pretix order response: {data}")
+    pretix_log(  # log order creation: success
+        "info",
+        "pretix.order_create.success",
+        message="Pretix order created.",
+        order_id=order.id,
+        order_code=code,
+        organizer=org,
+        pretix_event=event,
+        extra={"pretix_status": status},
+    )
     return PretixOrderResult(code=code, status=status, url=url, raw=data)
