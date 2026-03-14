@@ -5,16 +5,18 @@ from django.utils import timezone
 
 PLATFORM_FEE_PER_TICKET = 1.25
 
+
 def calculate_artist_subtotal(items, coupon=None):
     subtotal = float(sum(item.gig.price * item.quantity for item in items))
 
     if coupon:
         if coupon.discount_type == "percent":
-            subtotal *= (1 - coupon.value / 100)
+            subtotal *= 1 - coupon.value / 100
         else:
             subtotal -= float(coupon.value)
 
     return max(subtotal, 0.0)
+
 
 def save_order_artist_totals(order, artist_totals):
     OrderArtistTotal.objects.filter(order=order).delete()
@@ -26,6 +28,7 @@ def save_order_artist_totals(order, artist_totals):
             amount=amount,
         )
 
+
 def get_coupon_for_artist(cart, artist):
     try:
         return CartCoupon.objects.get(
@@ -35,6 +38,7 @@ def get_coupon_for_artist(cart, artist):
         ).coupon
     except CartCoupon.DoesNotExist:
         return None
+
 
 def create_platform_payment_intent(cart, cart_items, customer_email):
     stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -76,6 +80,7 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
 
     return payment_intent
 
+
 def create_order_from_cart(cart, cart_items, total_amount):
     order = Order.objects.create(
         cart=cart,
@@ -99,19 +104,22 @@ def create_order_from_cart(cart, cart_items, total_amount):
 
     return order
 
+
 def refund_payment_intent(payment_intent_id: str):
-    stripe.Refund.create(
-        payment_intent=payment_intent_id
-    )
+    stripe.Refund.create(payment_intent=payment_intent_id)
+
 
 def order_already_processed(order):
     return order.paid_at is not None or order.failed_at is not None
 
+
 def order_is_paid(order):
     return order.paid_at is not None
 
+
 def order_is_failed(order):
     return order.failed_at is not None
+
 
 def mark_order_as_paid(order):
     if order.paid_at:
@@ -122,7 +130,8 @@ def mark_order_as_paid(order):
     order.failed_at = None
     order.failure_reason = None
 
-    order.save(update_fields=["status","paid_at", "failed_at", "failure_reason"])
+    order.save(update_fields=["status", "paid_at", "failed_at", "failure_reason"])
+
 
 def mark_order_as_failed(order, reason=None):
     if order.failed_at:
@@ -133,6 +142,7 @@ def mark_order_as_failed(order, reason=None):
     order.failure_reason = reason
 
     order.save(update_fields=["failed_at", "failure_reason"])
+
 
 def distribute_funds_for_order(order, payment_intent):
     artist_totals = OrderArtistTotal.objects.filter(order=order)

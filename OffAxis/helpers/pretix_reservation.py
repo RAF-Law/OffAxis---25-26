@@ -8,13 +8,12 @@ from django.conf import settings
 from django.utils.dateparse import parse_datetime
 
 from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
+from OffAxis.helpers.pretix_logging import pretix_log
 from OffAxis.models import Order
 
 
 class PretixReservationError(Exception):
     """Raised when we cannot preserve tickets in Pretix"""
-
-    pass
 
 
 @dataclass(frozen=True)
@@ -38,8 +37,18 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
     Creates a Pretix cart positions for the current local cart.
     This will store the token and expiry on the cart model.
     """
-    org = getattr(settings, "PRETIX_ORGANIZER", "")
-    event = getattr(settings, "PRETIX_EVENT", "")
+    org = getattr(settings, "PRETIX_ORGANIZER", "") or ""
+    event = getattr(settings, "PRETIX_EVENT", "") or ""
+
+    pretix_log(  # log pretix reservation start
+        "info",
+        "pretix.reservation.start",
+        message="Starting Pretix reservation.",
+        order_id=order.id,
+        organizer=org,
+        pretix_event=event,
+    )
+
     if not org or not event:
         raise PretixReservationError(
             "Pretix organizer/event is missing in settings (PRETIX_ORGANIZER / PRETIX_EVENT)."
@@ -64,7 +73,7 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
 
         for _ in range(order_item.quantity):
             payload: dict[str, Any] = {"item": gig.pretix_item_id}
-            if getattr(gig, "pretix_variation_id", None):
+            if getattr(gig, "pretix_variation_id", None) is not None:
                 payload["variation"] = gig.pretix_variation_id
             positions.append(payload)
 
@@ -79,6 +88,15 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
     try:
         data = client.post(path, json={"positions": positions})
     except PretixAPIError as e:
+        pretix_log(  # log failed reservation
+            "error",
+            "pretix.reservation.failed",
+            message="Pretix reservation failed.",
+            order_id=order.id,
+            organizer=org,
+            pretix_event=event,
+            exc=e,
+        )
         raise PretixReservationError(str(e)) from e
 
     token = data.get("token")
@@ -89,5 +107,15 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
 
     expires_at = _parse_expires_at(expires_raw)
     order.set_reservation(token=token, expires_at=expires_at)
+
+    pretix_log(  # log successful reservation
+        "info",
+        "pretix.reservation.success",
+        message="Pretix reservation created.",
+        order_id=order.id,
+        organizer=org,
+        pretix_event=event,
+        extra={"token_present": bool(token)},
+    )
 
     return PretixReservationResult(token=token, expires_at=expires_at)

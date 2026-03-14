@@ -28,8 +28,6 @@ class TicketOption:
 class PretixCatalogueError(Exception):
     """Raised when catalogue operations fail"""
 
-    pass
-
 
 class PretixCatalogue:
     def __init__(self, client: Optional[PretixClient] = None):

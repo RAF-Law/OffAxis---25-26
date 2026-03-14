@@ -1,5 +1,5 @@
 import uuid
-from django.db import models
+from django.db import models, transaction
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
 from django.utils import timezone
@@ -141,8 +141,10 @@ class Gig(models.Model):
 
     def approve(self):
         self.is_approved = True
-
-        self.save()
+        self.save(update_fields=["is_approved"])
+        
+        from OffAxis.helpers.pretix_gig_mapping import ensure_pretix_mapping_for_gig
+        transaction.on_commit(lambda: ensure_pretix_mapping_for_gig(self))
 
 
 class Venue(models.Model):

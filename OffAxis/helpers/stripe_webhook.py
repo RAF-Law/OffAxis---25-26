@@ -1,14 +1,17 @@
-from OffAxis.models import Gig, Ticket, User, Client, Artist, Cart, Order
-from django.core.files.base import ContentFile
-from io import BytesIO
-from OffAxis.helpers.emails import send_ticket_email
+from OffAxis.models import Artist, Order
 from OffAxis.helpers.pretix_reservation import (
     reserve_order_in_pretix,
     PretixReservationError,
 )
-from OffAxis.helpers.checkout import *
+from OffAxis.helpers.checkout import (
+    distribute_funds_for_order,
+    mark_order_as_failed,
+    mark_order_as_paid,
+    order_already_processed,
+    refund_payment_intent,
+)
 
-#this whole thing is not used and should be safe to delete at some point after we done pretix
+# this whole thing is not used and should be safe to delete at some point after we done pretix
 
 # def handle_checkout_session_completed(event):
 #     checkout_session = event.data.object
@@ -93,6 +96,7 @@ from OffAxis.helpers.checkout import *
 #             send_ticket_email(ticket)
 #             print("Sent ticket email to", email)
 
+
 def handle_account_updated(event):
     account = event["data"]["object"]
     stripe_account_id = account["id"]
@@ -103,6 +107,7 @@ def handle_account_updated(event):
         artist.onboarded = True
         artist.save()
 
+
 def handle_payment_intent_succeeded(event):
     pi = event["data"]["object"]
     order_id = pi["metadata"]["order_id"]
@@ -110,7 +115,7 @@ def handle_payment_intent_succeeded(event):
 
     if order_already_processed(order):
         return
-    
+
     # distribute_funds_for_order(order, pi)
 
     try:
