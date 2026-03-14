@@ -80,10 +80,10 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
 
     return payment_intent
 
-
-def create_order_from_cart(cart, cart_items, total_amount):
+def create_order_from_cart(cart, cart_items, total_amount, customer_email=None):
     order = Order.objects.create(
         cart=cart,
+        checkout_email=customer_email,
         total_amount=total_amount,
         status="pending",
     )
