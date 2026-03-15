@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const payButton = document.getElementById("payButton");
   const cancelButton = document.getElementById("closeCheckout");
   const modal = document.getElementById("checkout-modal");
+  const emailInput = document.getElementById("checkout-email");
 
   const loading = document.getElementById("payment-loading");
   const paymentElementDiv = document.getElementById("payment-element");
@@ -13,6 +14,20 @@ document.addEventListener("DOMContentLoaded", () => {
   let paymentElementMounted = false;
 
   checkoutButton.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+
+    console.log("checkout clicked");
+    console.log("email:", email);
+
+    if (!email) {
+      alert("Please enter your email address for check out");
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      alert("Please enter a valid email address");
+      return;
+    }
     modal.classList.remove("hidden");
 
     loading.classList.remove("hidden");
@@ -31,8 +46,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch("/checkout/", {
         method: "POST",
         headers: {
+          "Content-Type": "application/json",
           "X-CSRFToken": getCsrfToken(),
         },
+        body: JSON.stringify({
+          email: email
+        })
       });
 
       if (!response.ok) {
@@ -121,6 +140,7 @@ function getCsrfToken() {
   return document.querySelector("[name=csrfmiddlewaretoken]")?.value;
 }
 
-function getCsrfToken() {
-  return document.querySelector("[name=csrfmiddlewaretoken]")?.value;
+function isValidEmail(email) {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
 }
