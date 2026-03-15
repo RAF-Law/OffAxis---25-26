@@ -230,7 +230,6 @@ class Order(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     cart = models.ForeignKey(Cart, on_delete=models.PROTECT)
-    checkout_email = models.EmailField(null=True, blank=True)
 
     total_amount = models.DecimalField(max_digits=19, decimal_places=2, default = 0)
 
