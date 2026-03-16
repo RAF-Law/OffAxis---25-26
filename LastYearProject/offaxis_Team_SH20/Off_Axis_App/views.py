@@ -1,56 +1,37 @@
+import csv
+import json
+import math
+import re
+from urllib.parse import urlencode, urlparse
+
+import stripe
+from django.conf import settings
+from django.contrib import admin
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.cache import cache
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, transaction
-from django.shortcuts import render, get_object_or_404, redirect
-from .models import (
-    Artist,
-    Gig,
-    Ticket,
-    GenreTag,
-    SocialLink,
-    Cart,
-    CartItem,
-    ContactInformation,
-    Festival,
-    Credit,
-    CreditTransaction,
-    CMS,
-)
-from .forms import (
-    ClientForm,
-    ContactInformationForm,
-    SocialLinkForm,
-    GigForm,
-    VenueForm,
-    AddressForm,
-)
-from django.http.response import (
-    HttpResponseBadRequest,
-    HttpResponseNotAllowed,
-    HttpResponseForbidden,
-)
-from django.http import QueryDict
+from django.db.models import F
+from django.http import HttpResponse, JsonResponse, QueryDict
+from django.http.response import (HttpResponseBadRequest,
+                                  HttpResponseForbidden,
+                                  HttpResponseNotAllowed)
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.timezone import now
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from .api.spotify_utils import get_artist_top_track
+from .forms import (AddressForm, ClientForm, ContactInformationForm, GigForm,
+                    SocialLinkForm, VenueForm)
 from .helpers.cart import get_or_create_cart
 from .helpers.stripe import CheckoutProduct, create_checkout_session
 from .helpers.stripe_webhook import handle_checkout_session_completed
-from django.urls import reverse
-from django.core.cache import cache
-from django.core.exceptions import ObjectDoesNotExist
-from django.utils.timezone import now
-import math
-from urllib.parse import urlencode, urlparse
-from django.contrib.auth import login
-from django.contrib import admin
-from django.conf import settings
-from django.contrib.auth import logout, authenticate
-from django.contrib.auth.decorators import login_required, user_passes_test
-from django.http import JsonResponse, HttpResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
-import json
-import stripe
-from .api.spotify_utils import get_artist_top_track
-import re
-from django.db.models import F
-import csv
+from .models import (CMS, Artist, Cart, CartItem, ContactInformation, Credit,
+                     CreditTransaction, Festival, GenreTag, Gig, SocialLink,
+                     Ticket)
 
 
 def components(request):

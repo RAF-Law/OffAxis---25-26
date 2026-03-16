@@ -1,7 +1,8 @@
-from OffAxis.models import Ticket
+from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
-from django.conf import settings
+
+from OffAxis.models import Ticket
 
 
 def send_ticket_email(ticket: Ticket):

@@ -1,5 +1,8 @@
-from django.contrib.admin import AdminSite
 from django.contrib import admin
+from django.contrib.admin import AdminSite
+from django.utils.text import slugify
+
+from .forms import ArtistForm
 from .models import (
     Artist,
     Client,
@@ -10,8 +13,6 @@ from .models import (
     CMS,
     Order
 )
-from .forms import ArtistForm
-from django.utils.text import slugify
 
 
 class OffAxisAdminSite(AdminSite):
@@ -24,12 +25,14 @@ class OffAxisAdminSite(AdminSite):
             "unapproved_artists": Artist.objects.filter(is_approved=False),
             "approved_artists": Artist.objects.filter(is_approved=True),
             "cms": CMS.objects.first(),
-            "recent_unapproved_artists": Artist.objects.filter(is_approved=False)
-                                                       .order_by("-user__date_joined")[:5],
+            "recent_unapproved_artists": Artist.objects.filter(
+                is_approved=False
+            ).order_by("-user__date_joined")[:5],
             "approved_gigs": Gig.objects.filter(is_approved=True),
             "unapproved_gigs": Gig.objects.filter(is_approved=False),
-            "upcoming_unapproved_gigs": Gig.objects.filter(is_approved=False)
-                                                   .order_by("date")[:5],
+            "upcoming_unapproved_gigs": Gig.objects.filter(is_approved=False).order_by(
+                "date"
+            )[:5],
         }
         if extra_context:
             context.update(extra_context)
@@ -61,10 +64,7 @@ class ArtistAdmin(admin.ModelAdmin):
     list_display = ("user", "is_approved", "slug", "stripe_account_id", "onboarded")
     search_fields = ("user__username", "slug")
     list_filter = ("is_approved",)
-    list_display = ("user", "is_approved", "slug")
-    search_fields = ("user__username", "slug")
-    list_filter = ("is_approved",)
-
+    
     def save_model(self, request, obj, form, change):
         if not obj.slug:
             obj.slug = slugify(obj.user.username)

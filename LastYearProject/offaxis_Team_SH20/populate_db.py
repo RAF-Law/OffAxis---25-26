@@ -1,15 +1,19 @@
 import os
+
 import django
 import stripe
-from django.utils.dateparse import parse_datetime
 from django.core.files.images import ImageFile
+from django.utils.dateparse import parse_datetime
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "Off_Axis_Django.settings")
 django.setup()
 
-# fmt: off
-from Off_Axis_App.models import (Artist, Client, User, Gig, Venue, SocialLink, GenreTag, Address, Festival, Credit, CMS)  # noqa: E402
 from django.conf import settings  # noqa: E402
+# fmt: off
+from Off_Axis_App.models import (CMS, Address, Artist, Client,  # noqa: E402
+                                 Credit, Festival, GenreTag, Gig, SocialLink,
+                                 User, Venue)
+
 # fmt: on
 
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")

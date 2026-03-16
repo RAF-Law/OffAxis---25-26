@@ -1,7 +1,8 @@
+import re
+
+from django.conf import settings
 from spotipy import Spotify
 from spotipy.oauth2 import SpotifyClientCredentials
-from django.conf import settings
-import re
 
 
 def get_spotify_client():

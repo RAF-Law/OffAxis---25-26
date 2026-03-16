@@ -21,6 +21,14 @@ before_script:
 
 unit_tests:
   stage: test
+  variables:
+    GIT_STRATEGY: clone
+  before_script:
+   - git reset --hard
+   - python -m pip install --upgrade pip
+   - pip install --cache-dir $PIP_CACHE_DIR -r requirements.txt
+   - git rev-parse HEAD
+   - sed -n '1,120p' OffAxis/helpers/pretix_client.py
   script:
     - python manage.py test
 

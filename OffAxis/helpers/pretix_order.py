@@ -5,6 +5,12 @@ from typing import Any, Optional
 
 from django.conf import settings
 
+
+from OffAxis.helpers.pretix_client import PretixAPIError, PretixClient
+from OffAxis.helpers.pretix_reservation import PretixReservationError
+                                                
+from OffAxis.models import Cart
+
 from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
 from OffAxis.helpers.pretix_reservation import (
     reserve_order_in_pretix,
@@ -12,6 +18,7 @@ from OffAxis.helpers.pretix_reservation import (
 )
 from OffAxis.helpers.pretix_logging import pretix_log
 from OffAxis.models import Order
+
 
 
 class PretixOrderError(Exception):
@@ -131,3 +138,47 @@ def create_pretix_order_from_order(
         extra={"pretix_status": status},
     )
     return PretixOrderResult(code=code, status=status, url=url, raw=data)
+
+def create_pretix_order_from_cart(cart, *, email=None, client=None):
+    from OffAxis.models import CartItem
+    client = client or PretixClient()
+    org, event = _org_event()
+    
+    if (not cart.pretix_reservation_token) or cart.reservation_expired():
+        raise PretixOrderError("Pretix reservation is missing or expired. Reserve the cart before creating an order.")
+    positions = []
+    for cart_item in CartItem.objects.filter(cart=cart).select_related("gig"):
+        gig = cart_item.gig
+        if not gig.pretix_item_id:
+            raise PretixOrderError(f"Gig {gig.id} is missing the pretix_item_id mapping.")
+        for _ in range(cart_item.quantity):
+            position = {"item": gig.pretix_item_id}
+            if gig.pretix_variation_id is not None:
+                position["variation"] = gig.pretix_variation_id
+            positions.append(position)
+    payload = {
+        "email": email or "",
+        "positions": positions,
+        "status": "n",
+        "testmode": False,
+        "require_approval": False,
+        "consume_carts": [cart.pretix_reservation_token],
+    }
+    
+    path = f"/api/v1/organizers/{org}/events/{event}/orders/"
+    
+    try:
+        data = client.post(
+            path,
+            json=payload,
+            params={"cart_id": cart.pretix_reservation_token},
+        )
+    except PretixAPIError as e:
+        raise PretixOrderError(str(e)) from e
+        
+    return PretixOrderResult(
+        code=data.get("code", ""),
+        status=data.get("status", ""),
+        url=data.get("url"),
+        raw=data,
+    )

@@ -1,11 +1,9 @@
-from django.test import SimpleTestCase
-from unittest.mock import patch, MagicMock
-from django.conf import settings
+from unittest.mock import MagicMock, patch
 
-from OffAxis.helpers.pretix_client import (
-    PretixClient,
-    PretixAPIError,
-)
+from django.conf import settings
+from django.test import SimpleTestCase
+
+from OffAxis.helpers.pretix_client import PretixAPIError, PretixClient
 
 
 class PretixClientTest(SimpleTestCase):

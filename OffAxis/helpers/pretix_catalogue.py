@@ -9,10 +9,11 @@ purpose:
 """
 
 from dataclasses import dataclass
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from django.conf import settings
 
-from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
+from OffAxis.helpers.pretix_client import PretixAPIError, PretixClient
 
 
 @dataclass

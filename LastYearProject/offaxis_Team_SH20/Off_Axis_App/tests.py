@@ -1,47 +1,35 @@
+import inspect
+import os
+import unittest
+from io import BytesIO
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+from django.contrib.auth.tokens import default_token_generator
+from django.core import mail
+from django.core.files.images import ImageFile
+from django.core.handlers.wsgi import WSGIHandler
 from django.http import Http404
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
-from django.core import mail
-from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
-from django.contrib.auth.tokens import default_token_generator
-from django.core.files.images import ImageFile
-import os
-from types import SimpleNamespace
-from unittest.mock import patch, MagicMock
-from io import BytesIO
-import inspect
-import unittest
-from django.test import SimpleTestCase
-from django.core.handlers.wsgi import WSGIHandler
+from django.utils.http import urlsafe_base64_encode
+from dotenv import load_dotenv
+from Off_Axis_App.api.spotify_utils import (extract_spotify_artist_id,
+                                            get_artist_top_track,
+                                            get_spotify_client)
+from Off_Axis_App.helpers.cart import get_or_create_cart
+from Off_Axis_App.helpers.stripe_webhook import \
+    handle_checkout_session_completed
+from Off_Axis_App.models import (CMS, Address, Artist, Cart, Client, Credit,
+                                 CreditTransaction, Festival, GenreTag, Gig,
+                                 Ticket, User, Venue)
 from Off_Axis_Django.asgi import application as asgi_application
 from Off_Axis_Django.wsgi import application as wsgi_application
-from Off_Axis_App.models import (
-    Artist,
-    Client,
-    User,
-    Gig,
-    Venue,
-    GenreTag,
-    Address,
-    Festival,
-    CMS,
-    Credit,
-    CreditTransaction,
-    Cart,
-    Ticket,
-)
-from populate_db import populate
-from Off_Axis_App.helpers.cart import get_or_create_cart
-from Off_Axis_App.helpers.stripe_webhook import handle_checkout_session_completed
-from Off_Axis_App.api.spotify_utils import (
-    get_spotify_client,
-    extract_spotify_artist_id,
-    get_artist_top_track,
-)
 from spotipy import Spotify
-from dotenv import load_dotenv
+
+from populate_db import populate
 
 
 class SpotifyUtilsTestCase(unittest.TestCase):
