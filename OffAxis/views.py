@@ -22,71 +22,49 @@ from django.urls import reverse
 from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-
 from decimal import Decimal
 
-from OffAxis.helpers.pretix_catalogue import (PretixCatalogue,
-                                              PretixCatalogueError)
-from OffAxis.helpers.pretix_gig_sync import PretixGigSyncError
-
-from .api.spotify_utils import get_artist_top_track
-from .forms import (AddressForm, ClientForm, ContactInformationForm, GigForm,
-                    VenueForm)
-from .helpers.cart import get_or_create_cart
-from .models import (CMS, Artist, CartItem, ContactInformation,
-                     Festival, GenreTag, Gig, SocialLink,
-                     Ticket)
-
-from django.db import IntegrityError
-from django.shortcuts import render, get_object_or_404, redirect
-from .models import (
-    Artist,
-    Gig,
-    Ticket,
-    GenreTag,
-    SocialLink,
-    CartItem,
-    ContactInformation,
-    Festival,
-    CMS,
+from OffAxis.helpers.pretix_catalogue import (
+    PretixCatalogue,
+    PretixCatalogueError,
 )
+from OffAxis.helpers.pretix_checkin import (
+    check_in_ticket,
+    PretixCheckinError,
+)
+from OffAxis.helpers.pretix_gig_sync import (
+    PretixGigSyncError,
+    ensure_pretix_item_for_gig,
+)
+from OffAxis.helpers.pretix_reservation import (
+    PretixReservationError,
+    reserve_cart_in_pretix,
+)
+from .api.spotify_utils import get_artist_top_track
 from .forms import (
+    AddressForm,
     ClientForm,
     ContactInformationForm,
     GigForm,
     VenueForm,
-    AddressForm,
 )
-from django.http.response import (
-    HttpResponseBadRequest,
-    HttpResponseNotAllowed,
-    HttpResponseForbidden,
-)
-from OffAxis.helpers.pretix_catalogue import PretixCatalogue, PretixCatalogueError
-from django.http import QueryDict, JsonResponse
-from .helpers.cart import get_or_create_cart
-from .helpers.stripe_webhook import *
-from .helpers.checkout import *
 from .helpers.webhook_auth import verify_pretix_webhook_auth
-from django.urls import reverse
-from django.core.cache import cache
-from django.utils.timezone import now
-import math
-from urllib.parse import urlencode, urlparse
-from django.contrib.auth import login
-from django.conf import settings
-from django.contrib.auth import logout
-from django.contrib.auth.decorators import login_required, user_passes_test
-from django.contrib.admin.views.decorators import staff_member_required
-from django.http import JsonResponse, HttpResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
-import stripe
-from .api.spotify_utils import get_artist_top_track
-import re
-from django.db.models import F
-import csv
-import json
+from .helpers.stripe_webhook import (
+    handle_account_updated,
+    handle_payment_intent_succeeded,
+)
+from .helpers.cart import get_or_create_cart
+from .models import (
+    CMS,
+    Artist,
+    CartItem,
+    ContactInformation,
+    Festival,
+    GenreTag,
+    Gig,
+    SocialLink,
+    Ticket,
+)
 
 
 def components(request):
@@ -145,13 +123,12 @@ def create_gig(request, slug):
                 requested_date = gig_form.cleaned_data["date"]
                 requested_venue_name = venue_form.cleaned_data["name"].strip().lower()
                 buffer = timedelta(hours=5)
-
+                
                 conflict = Gig.objects.filter(
                     venue__name__iexact=requested_venue_name,
                     date__gte=requested_date - buffer,
                     date__lte=requested_date + buffer,
                 ).exists()
-
                 if conflict:
                     context = {
                         "address_form": address_form,
@@ -166,14 +143,13 @@ def create_gig(request, slug):
                     address = address_form.save()
                     venue = venue_form.save(commit=False)
                     venue.address = address
-                    
+
                     if "venue-venue_picture" in request.FILES:
                         venue.venue_picture = request.FILES["venue-venue_picture"]
                     else:
                         return JsonResponse({"error": "Venue picture is required"}, status=400)
                     venue.save()
-                    
-                    
+
                     gig = gig_form.save(commit=False)
                     gig.venue = venue
                     gig.artist = artist
@@ -185,15 +161,20 @@ def create_gig(request, slug):
 
                     gig.save()
                     gig_form.save_m2m()
-
-
-
+                    if all(
+                        [
+                            getattr(settings, "PRETIX_BASE_URL", ""),
+                            getattr(settings, "PRETIX_API_TOKEN", ""),
+                            getattr(settings, "PRETIX_ORGANIZER", ""),
+                            getattr(settings, "PRETIX_EVENT", ""),
+                        ]
+                    ):
+                        ensure_pretix_item_for_gig(gig)
+                    
                 return redirect(reverse("artist", args=[artist.slug]))
 
             except PretixGigSyncError as e:
                 return JsonResponse({"error": str(e)}, status=400)
-
-        # If form is invalid -> fall through to re-render with errors
 
     context = {
         "address_form": address_form,
@@ -1043,15 +1024,11 @@ def scan_ticket_api(request, code):
 
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
-
-    ticket = Ticket.objects.filter(qr_code_data=code).first()
-    if not ticket or request.user.artist.id != ticket.gig.artist.id or ticket.is_used:
-        return HttpResponseBadRequest()
-
-    ticket.is_used = True
-    ticket.save()
-
-    print("Ticket scanned for code ", code)
+        
+    try:
+        ticket = check_in_ticket(code, request.user.artist)
+    except PretixCheckinError as e:
+        return JsonResponse({"error": str(e)}, status=400)
 
     return JsonResponse(
         status=200,

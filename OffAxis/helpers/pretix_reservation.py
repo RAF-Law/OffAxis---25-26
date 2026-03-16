@@ -109,6 +109,16 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
 
     expires_at = _parse_expires_at(expires_raw)
     order.set_reservation(token=token, expires_at=expires_at)
+    
+    pretix_log(
+        "info",
+        "pretix.reservation.success",
+        message="Pretix reservation created",
+        order_id=order.id,
+        organizer=org,
+        pretix_event=event,
+        extra={"token_present": bool(tokem)}
+    )
 
     pretix_log(  # log successful reservation
         "info",

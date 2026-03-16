@@ -41,7 +41,7 @@ def ensure_pretix_item_for_gig(gig: Gig) -> int:
         gig.save(update_fields=["pretix_item_id"])
 
         quota_payload: dict[str, Any] = {
-            "name": {f"{item_name} capacity"},
+            "name": f"{item_name} capacity",
             "size": int(gig.capacity),
             "items": [item_id],
         }
