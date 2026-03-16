@@ -5,20 +5,13 @@ from typing import Any, Optional
 
 from django.conf import settings
 
-
 from OffAxis.helpers.pretix_client import PretixAPIError, PretixClient
-from OffAxis.helpers.pretix_reservation import PretixReservationError
-                                                
-from OffAxis.models import Cart
-
-from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
-from OffAxis.helpers.pretix_reservation import (
-    reserve_order_in_pretix,
-    PretixReservationError,
-)
 from OffAxis.helpers.pretix_logging import pretix_log
+from OffAxis.helpers.pretix_reservation import (
+    PretixReservationError,
+    reserve_order_in_pretix,
+)
 from OffAxis.models import Order
-
 
 
 class PretixOrderError(Exception):

@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 from django.db import models, transaction
 from django.contrib.auth.models import User
+from django.db import models, transaction
 from django.template.defaultfilters import slugify
 from django.utils import timezone
 
