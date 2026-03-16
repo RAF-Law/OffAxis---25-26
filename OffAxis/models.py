@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from django.db import models, transaction
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
@@ -100,7 +101,7 @@ class Gig(models.Model):
     ) #strip out in the future
     date = models.DateTimeField()
     price = models.DecimalField(max_digits=19, decimal_places=2)
-    booking_fee = models.DecimalField(max_digits=19, decimal_places=2, default=1.25)
+    booking_fee = models.DecimalField(max_digits=19, decimal_places=2, default=Decimal("1.25"))
     capacity = models.IntegerField()
     description = models.TextField(max_length=500)
     gig_picture = models.ImageField(upload_to="gigs/", null=True, blank=True)
@@ -166,8 +167,8 @@ class Ticket(models.Model):
     purchase_price = models.DecimalField(max_digits=19, decimal_places=2)
     discount_used = models.TextField(max_length=256, blank=True)
     is_used = models.BooleanField(default=False)
-    qr_code = models.ImageField(upload_to="ticket-qr-codes/", blank=True)
-    qr_code_data = models.UUIDField(default=uuid.uuid4, editable=False)
+    qr_code = models.ImageField(upload_to="ticket-qr-codes/", blank=True, null=True)
+    qr_code_data = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     created_at = models.DateTimeField(
         auto_now_add=True,
     )
@@ -184,6 +185,29 @@ class Address(models.Model):
 
 class Cart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    pretix_reservation_token = models.CharField(max_length=255, blank=True, null=True)
+    pretix_reservation_expires_at = models.DateTimeField(blank=True, null=True)
+
+    def set_pretix_reservation(self, token, expires_at):
+        self.pretix_reservation_token = token
+        self.pretix_reservation_expires_at = expires_at
+        self.save(
+            update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"]
+        )
+
+    def clear_pretix_reservation(self):
+        self.pretix_reservation_token = None
+        self.pretix_reservation_expires_at = None
+        self.save(
+            update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"]
+        )
+        
+    def reservation_expired(self):
+        if not self.pretix_reservation_expires_at:
+            return True
+        return timezone.now() >= self.pretix_reservation_expires_at
+
+
 
 class CartItem(models.Model):
     cart = models.ForeignKey("Cart", on_delete=models.CASCADE)
@@ -250,28 +274,32 @@ class Order(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True)
     failed_at = models.DateTimeField(null=True, blank=True)
     failure_reason = models.TextField(blank=True, null=True)
-
-    pretix_reservation_token = models.CharField(max_length=255, blank=True, null=True)
-    pretix_reservation_expires_at = models.DateTimeField(blank=True, null=True)
-
+    
+    @property
+    def pretix_reservation_token(self):
+        return self.cart.pretix_reservation_token
+        
+    @pretix_reservation_token.setter
+    def pretix_reservation_token(self, value):
+        self.cart.pretix_reservation_token = value
+ 
+    @property
+    def pretix_reservation_expires_at(self):
+        return self.cart.pretix_reservation_expires_at
+        
+    @pretix_reservation_expires_at.setter
+    def pretix_reservation_expires_at(self, value):
+        self.cart.pretix_reservation_expires_at = value
+    
     def set_reservation(self, token, expires_at):
-        self.pretix_reservation_token = token
-        self.pretix_reservation_expires_at = expires_at
-        self.save(
-            update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"]
-        )
-
+        self.cart.set_pretix_reservation(token, expires_at)
+    
     def clear_reservation(self):
-        self.pretix_reservation_token = None
-        self.pretix_reservation_expires_at = None
-        self.save(
-            update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"]
-        )
-
+        self.cart.clear_pretix_reservation()
+    
     def reservation_expired(self):
-        if not self.pretix_reservation_expires_at:
-            return True
-        return timezone.now() >= self.pretix_reservation_expires_at
+        return self.cart.reservation_expired()
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)

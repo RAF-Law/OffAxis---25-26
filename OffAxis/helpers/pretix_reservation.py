@@ -7,8 +7,10 @@ from typing import Any
 from django.conf import settings
 from django.utils.dateparse import parse_datetime
 
-from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
+
+from OffAxis.helpers.pretix_client import PretixAPIError, PretixClient
 from OffAxis.helpers.pretix_logging import pretix_log
+from OffAxis.helpers.pretix_ticket_sync import _org_event
 from OffAxis.models import Order
 
 
@@ -119,3 +121,43 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
     )
 
     return PretixReservationResult(token=token, expires_at=expires_at)
+
+def reserve_cart_in_pretix(cart, *, client=None):
+    from OffAxis.models import CartItem
+    
+    client = client or PretixClient()
+    org, event = _org_event()
+    
+    cart_items = CartItem.objects.filter(cart=cart)
+    positions = []
+    
+    for item in cart_items:
+        if not item.gig.pretix_item_id:
+            raise PretixReservationError(f"Gig {item.gig.id} is missing a Pretix item mapping.")
+        positions.append(
+            {
+                "item": item.gig.pretix_item_id,
+                "quantity": item.quantity,
+            }
+        )
+        if not positions:
+            raise PretixReservationError("Cart is empty; there is nothing to reserve.")
+            
+    path = f"/api/v1/organizers/{org}/events/{event}/cart/positions/"
+    
+    try:
+        data = client.post(path, json={"positions": positions})
+    except PretixAPIError as e:
+        raise PretixReservationError(str(e)) from e
+        
+    token = data.get("cart_id") or data.get("token") or data.get("reservation_token")
+    expires = data.get("expires") or data.get("expires_at")
+    
+    if not token or not expires:
+        raise PretixReservationError(f"Unexpected Pretix reservation response: {data}")
+        
+    expires_at = parse_datetime(expires) if isinstance(expires, str) else expires
+    
+    cart.set_pretix_reservation(token, expires_at)
+    
+    return data

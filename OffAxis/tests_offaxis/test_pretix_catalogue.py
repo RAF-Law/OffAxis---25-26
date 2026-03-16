@@ -1,6 +1,7 @@
-from django.test import SimpleTestCase
 from unittest.mock import MagicMock
+
 from django.conf import settings
+from django.test import SimpleTestCase
 
 from OffAxis.helpers.pretix_catalogue import PretixCatalogue, TicketOption
 

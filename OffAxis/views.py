@@ -1,3 +1,42 @@
+import csv
+import json
+import math
+import re
+from urllib.parse import urlencode, urlparse
+
+import stripe
+from datetime import timedelta
+from django.conf import settings
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.cache import cache
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from django.http import HttpResponse, JsonResponse, QueryDict
+from django.http.response import (HttpResponseBadRequest,
+                                  HttpResponseForbidden,
+                                  HttpResponseNotAllowed)
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.timezone import now
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from decimal import Decimal
+
+from OffAxis.helpers.pretix_catalogue import (PretixCatalogue,
+                                              PretixCatalogueError)
+from OffAxis.helpers.pretix_gig_sync import PretixGigSyncError
+
+from .api.spotify_utils import get_artist_top_track
+from .forms import (AddressForm, ClientForm, ContactInformationForm, GigForm,
+                    VenueForm)
+from .helpers.cart import get_or_create_cart
+from .models import (CMS, Artist, CartItem, ContactInformation,
+                     Festival, GenreTag, Gig, SocialLink,
+                     Ticket)
+
 from django.db import IntegrityError
 from django.shortcuts import render, get_object_or_404, redirect
 from .models import (
@@ -94,76 +133,67 @@ def create_gig(request, slug):
         venue_form = VenueForm(post_data, prefix="venue")
         gig_form = GigForm(post_data, request.FILES, prefix="gig")
 
-        if address_form.is_valid():
-            pass
-        else:
+        if not address_form.is_valid():
             print(address_form.errors)
-        if venue_form.is_valid():
-            pass
-        else:
+        if not venue_form.is_valid():
             print(venue_form.errors)
-        if gig_form.is_valid():
-            pass
-        else:
+        if not gig_form.is_valid():
             print(gig_form.errors)
-
+            
         if address_form.is_valid() and venue_form.is_valid() and gig_form.is_valid():
-            from datetime import timedelta
+            try:
+                requested_date = gig_form.cleaned_data["date"]
+                requested_venue_name = venue_form.cleaned_data["name"].strip().lower()
+                buffer = timedelta(hours=5)
 
-            requested_date = gig_form.cleaned_data["date"]
-            requested_venue_name = venue_form.cleaned_data["name"].strip().lower()
-            buffer = timedelta(hours=5)
+                conflict = Gig.objects.filter(
+                    venue__name__iexact=requested_venue_name,
+                    date__gte=requested_date - buffer,
+                    date__lte=requested_date + buffer,
+                ).exists()
 
-            conflict = Gig.objects.filter(
-                venue__name__iexact=requested_venue_name,
-                date__gte=requested_date - buffer,
-                date__lte=requested_date + buffer,
-            ).exists()
+                if conflict:
+                    context = {
+                        "address_form": address_form,
+                        "venue_form": venue_form,
+                        "gig_form": gig_form,
+                        "artist": artist,
+                        "venue_conflict_error": "A gig is already scheduled at this venue on this date.",
+                    }
+                    return render(request, "Off_Axis/create_gig.html", context)
 
-            if conflict:
-                context = {
-                    "address_form": address_form,
-                    "venue_form": venue_form,
-                    "gig_form": gig_form,
-                    "artist": artist,
-                    "venue_conflict_error": "A gig is already scheduled at this venue on this date.",
-                }
-                return render(request, "Off_Axis/create_gig.html", context)
+                with transaction.atomic():
+                    address = address_form.save()
+                    venue = venue_form.save(commit=False)
+                    venue.address = address
+                    
+                    if "venue-venue_picture" in request.FILES:
+                        venue.venue_picture = request.FILES["venue-venue_picture"]
+                    else:
+                        return JsonResponse({"error": "Venue picture is required"}, status=400)
+                    venue.save()
+                    
+                    
+                    gig = gig_form.save(commit=False)
+                    gig.venue = venue
+                    gig.artist = artist
+                    gig.booking_fee = Decimal("1.25")
+                    if "gig-gig_picture" in request.FILES:
+                        gig.gig_picture = request.FILES["gig-gig_picture"]
+                    else:
+                        return JsonResponse({"error": "Gig picture is required"}, status=400)
 
-            address = address_form.save()
-            venue = venue_form.save(commit=False)
-            venue.address = address
+                    gig.save()
+                    gig_form.save_m2m()
 
-            if "venue-venue_picture" in request.FILES:
-                venue.venue_picture = request.FILES["venue-venue_picture"]
-            else:
-                return JsonResponse({"error": "Venue picture is required"}, status=400)
 
-            venue.save()
 
-            gig = gig_form.save(commit=False)
-            gig.venue = venue
-            gig.artist = artist
-            gig.booking_fee = 1.25
+                return redirect(reverse("artist", args=[artist.slug]))
 
-            if "gig-gig_picture" in request.FILES:
-                gig.gig_picture = request.FILES["gig-gig_picture"]
-            else:
-                return JsonResponse({"error": "Gig picture is required"}, status=400)
+            except PretixGigSyncError as e:
+                return JsonResponse({"error": str(e)}, status=400)
 
-            gig.save()
-            gig_form.save_m2m()
-
-            return redirect(reverse("artist", args=[artist.slug]))
-        else:
-            print("Form is not valid")
-            context = {
-                "address_form": address_form,
-                "venue_form": venue_form,
-                "gig_form": gig_form,
-                "artist": artist,
-            }
-            return render(request, "Off_Axis/create_gig.html", context)
+        # If form is invalid -> fall through to re-render with errors
 
     context = {
         "address_form": address_form,
@@ -171,7 +201,6 @@ def create_gig(request, slug):
         "gig_form": gig_form,
         "artist": artist,
     }
-
     return render(request, "Off_Axis/create_gig.html", context)
 
 
@@ -277,7 +306,11 @@ def my_tickets(request):
 
     tickets = Ticket.objects.filter(user=request.user.client).order_by("-created_at")
 
-    return render(request, "Off_Axis/my_tickets.html", {"tickets": tickets},)
+    return render(
+        request,
+        "Off_Axis/my_tickets.html",
+        {"tickets": tickets},
+    )
 
 
 @login_required
@@ -294,9 +327,15 @@ def client_profile(request):
         favorite_genres = request.user.client.favorite_genres.all()
 
     genre_options = [{"label": g.tag, "value": g.tag} for g in GenreTag.objects.all()]
-    return render(request, "Off_Axis/client_profile.html",
-                  {"artist": artist, "favorite_genres":
-                   favorite_genres, "genre_options": genre_options, },)
+    return render(
+        request,
+        "Off_Axis/client_profile.html",
+        {
+            "artist": artist,
+            "favorite_genres": favorite_genres,
+            "genre_options": genre_options,
+        },
+    )
 
 
 @login_required
@@ -330,7 +369,7 @@ def clear_favorite_genres(request):
         client = request.user.client
         client.favorite_genres.clear()
 
-        return JsonResponse({"success": True, "id": social_link.id})
+        return JsonResponse({"success": True})
 
     return JsonResponse({"error": "Invalid request"}, status=400)
 
@@ -436,6 +475,7 @@ def add_genre(request):
 
     return JsonResponse({"error": "Invalid request"}, status=400)
 
+
 @login_required
 def clear_artist_genres(request):
     if request.method == "POST":
@@ -446,6 +486,7 @@ def clear_artist_genres(request):
         return JsonResponse({"success": True})
 
     return JsonResponse({"error": "Invalid request"}, status=400)
+
 
 @login_required
 def logout_view(request):
@@ -1097,9 +1138,6 @@ def stripe_webhook(request):
     # Handle the event
     if not event:
         return HttpResponseBadRequest(status=400)
-
-    if event["type"] == "checkout.session.completed":
-        handle_checkout_session_completed(event)
 
     if event["type"] == "account.updated":
         handle_account_updated(event)

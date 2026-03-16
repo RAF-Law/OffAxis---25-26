@@ -1,9 +1,10 @@
-from Off_Axis_App.models import Gig, Ticket, User, Client
-import stripe
-import qrcode
-from django.core.files.base import ContentFile
 from io import BytesIO
+
+import qrcode
+import stripe
+from django.core.files.base import ContentFile
 from Off_Axis_App.helpers.emails import send_ticket_email
+from Off_Axis_App.models import Client, Gig, Ticket, User
 
 
 def handle_checkout_session_completed(event):

@@ -3,9 +3,10 @@ URL patterns mirroring https://offaxisgigs.com -- routes at root ('/')
 Replace HttpResponse stubs with template rendering as pages are built.
 """
 
-from django.urls import path, include
-from django.contrib.auth import views as auth_views
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
+from django.urls import include, path
+
 from . import views
 
 admin.site.site_header = "Off Axis Administration"
@@ -26,15 +27,31 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("login-redirect/", views.login_redirect_view, name="login_redirect"),
     path("admin/logout/", views.admin_logout_view),
-    path("api/toggle-artist-approval/", views.admin_toggle_artist_approval,
-         name="admin_toggle_artist_approval"),
-    path("api/toggle-artist-approvals-batch/", views.admin_toggle_artist_approvals_batch,
-         name="admin_toggle_artist_approvals_batch"),
-    path("api/toggle-gig-approvals-batch/", views.admin_toggle_gig_approvals_batch,
-         name="admin_toggle_gig_approvals_batch"),
-    path("awaiting-aritst-approval/", views.admin_awaiting_approval_view,
-         name="awaiting_artist_approval"),
-    path("awaiting-gig-approval", views.gig_awaiting_approval_view, name="awaiting_gig_approval"),
+    path(
+        "api/toggle-artist-approval/",
+        views.admin_toggle_artist_approval,
+        name="admin_toggle_artist_approval",
+    ),
+    path(
+        "api/toggle-artist-approvals-batch/",
+        views.admin_toggle_artist_approvals_batch,
+        name="admin_toggle_artist_approvals_batch",
+    ),
+    path(
+        "api/toggle-gig-approvals-batch/",
+        views.admin_toggle_gig_approvals_batch,
+        name="admin_toggle_gig_approvals_batch",
+    ),
+    path(
+        "awaiting-aritst-approval/",
+        views.admin_awaiting_approval_view,
+        name="awaiting_artist_approval",
+    ),
+    path(
+        "awaiting-gig-approval",
+        views.gig_awaiting_approval_view,
+        name="awaiting_gig_approval",
+    ),
     path("", views.index, name="index"),
     path("components", views.components, name="components"),
     path("approve_artist/<slug:slug>/", views.approve_artist, name="approve_artist"),
@@ -119,12 +136,18 @@ urlpatterns = [
     path("become-artist/", views.become_artist, name="become_artist"),
     path("profile/", views.client_profile, name="client_profile"),
     path("add-favorite-genre/", views.add_favorite_genre, name="add_favorite_genre"),
-    path("clear-favorite-genres/", views.clear_favorite_genres, name="clear_favorite_genres"),
+    path(
+        "clear-favorite-genres/",
+        views.clear_favorite_genres,
+        name="clear_favorite_genres",
+    ),
     path("my-tickets/", views.my_tickets, name="my_tickets"),
     path("stripe_set_up/", views.stripe_set_up, name="stripe_set_up"),
     path("clear-artist-genres/", views.clear_artist_genres, name="clear_artist_genres"),
     path("artist/<slug:slug>/social-links/", views.artist_social_links, name="artist_social_links"),
-    path("delete_social_link_by_fields/", views.delete_social_link_by_fields, name="delete_social_link_by_fields"),
-
-
+    path(
+        "delete_social_link_by_fields/",
+        views.delete_social_link_by_fields,
+        name="delete_social_link_by_fields"
+    ),
 ]

@@ -1,7 +1,9 @@
 import uuid
-from django.db import models
+
 from django.contrib.auth.models import User
+from django.db import models
 from django.template.defaultfilters import slugify
+
 from .helpers.stripe import create_product
 
 

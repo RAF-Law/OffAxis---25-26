@@ -1,4 +1,4 @@
-from ..models import Cart, Client, Artist
+from ..models import Artist, Cart, Client
 
 
 def get_or_create_cart(u=None, cart_id=None):

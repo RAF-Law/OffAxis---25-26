@@ -1,16 +1,9 @@
 from django import forms
-from .models import (
-    Client,
-    User,
-    ContactInformation,
-    Artist,
-    SocialLink,
-    Gig,
-    Address,
-    Venue,
-)
 from django.contrib.auth.password_validation import validate_password
 from django.utils.text import slugify
+
+from .models import (Address, Artist, Client, ContactInformation, Gig,
+                     SocialLink, User, Venue)
 
 
 class ClientForm(forms.ModelForm):

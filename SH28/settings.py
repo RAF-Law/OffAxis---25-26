@@ -11,9 +11,15 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 import os
+import smtplib
+from pathlib import Path
+
+
 from pathlib import Path
 from dotenv import load_dotenv
+
 import dj_database_url
+from dotenv import load_dotenv
 
 load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -28,7 +34,7 @@ DB_FILE = BASE_DIR / "db.sqlite3"
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY","dev-secret-key-placeholder")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-secret-key-placeholder")
 
 SPOTIFY_CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
 SPOTIFY_CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET")
@@ -192,5 +198,7 @@ PRETIX_BASE_URL = os.environ.get("PRETIX_BASE_URL", "").rstrip("/")
 PRETIX_API_TOKEN = os.environ.get("PRETIX_API_TOKEN", "")
 PRETIX_ORGANIZER = os.environ.get("PRETIX_ORGANIZER", "")
 PRETIX_EVENT = os.environ.get("PRETIX_EVENT", "")
+
 PRETIX_WEBHOOK_USERNAME = os.environ.get("PRETIX_WEBHOOK_USERNAME", "")
 PRETIX_WEBHOOK_PASSWORD = os.environ.get("PRETIX_WEBHOOK_PASSWORD", "")
+

@@ -11,7 +11,11 @@ from OffAxis.helpers.checkout import (
     refund_payment_intent,
 )
 
+
+#this whole thing is not used and should be safe to delete at some point after we done pretix
+
 # this whole thing is not used and should be safe to delete at some point after we done pretix
+
 
 # def handle_checkout_session_completed(event):
 #     checkout_session = event.data.object
