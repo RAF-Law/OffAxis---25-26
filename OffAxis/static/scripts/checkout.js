@@ -3,6 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const payButton = document.getElementById("payButton");
   const cancelButton = document.getElementById("closeCheckout");
   const modal = document.getElementById("checkout-modal");
+  const quantityInputs = document.querySelectorAll(".quantityInput");
+  const quantityWarning = document.getElementById("quantity-warning");
   const emailInput = document.getElementById("checkout-email");
 
   const loading = document.getElementById("payment-loading");
@@ -12,8 +14,57 @@ document.addEventListener("DOMContentLoaded", () => {
   let stripe = null;
   let elements = null;
   let paymentElementMounted = false;
+  let total = 0;
+
+  quantityInputs.forEach(i => { //loaded check
+    total += parseInt(i.value) || 0;
+  });
+  if (total >= 20) {
+    quantityWarning.textContent = "Cart ticket limit is 20. Current total: " + total;
+    payButton.disabled = true;
+  } 
+  
+  total = 0;
+
+  quantityInputs.forEach(input => {
+  input.addEventListener("input", () => {
+    let value = parseInt(input.value) || 0;
+
+    if (value > 9) {
+      input.value = 9;
+      value = 9;
+    }
+
+    if (value < 1) {
+      input.value = 1;
+      value = 1;
+    }
+
+    let total = 0;
+    quantityInputs.forEach(i => {
+      total += parseInt(i.value) || 0;
+    });
+
+    if (value === 9) {
+      quantityWarning.textContent = "Max gig tickets per item is 9.";
+    } 
+    else if (total >= 20) {
+      quantityWarning.textContent = "Cart ticket limit is 20. Current total: " + total;
+    } 
+    else {
+      quantityWarning.textContent = "";
+    }
+  });
+  });
 
   checkoutButton.addEventListener("click", async () => {
+    let total = 0;
+    quantityInputs.forEach(i => {
+      total += parseInt(i.value) || 0;
+    });
+
+    if (total > 20) {
+      alert("Cart ticket limit is 20. Please reduce quantity before checkout.");
     const email = emailInput.value.trim();
 
     console.log("checkout clicked");
