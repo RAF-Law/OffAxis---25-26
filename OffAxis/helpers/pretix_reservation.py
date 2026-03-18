@@ -83,7 +83,7 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
         raise PretixReservationError("Order is empty; There is nothing to reserve.")
 
     # The Pretix endpoint for cart/reservation positions
-    path = f"/api/v1/organizers/{org}/events/{event}/cart/positions/"
+    path = f"/api/v1/organizers/{org}/events/{event}/cartpositions/"
 
     client = PretixClient()
 
@@ -153,7 +153,7 @@ def reserve_cart_in_pretix(cart, *, client=None):
         if not positions:
             raise PretixReservationError("Cart is empty; there is nothing to reserve.")
             
-    path = f"/api/v1/organizers/{org}/events/{event}/cart/positions/"
+    path = f"/api/v1/organizers/{org}/events/{event}/cartpositions/"
     
     try:
         data = client.post(path, json={"positions": positions})

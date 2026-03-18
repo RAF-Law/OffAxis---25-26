@@ -41,6 +41,7 @@ from OffAxis.helpers.pretix_reservation import (
     PretixReservationError,
     reserve_cart_in_pretix,
 )
+from OffAxis.helpers.checkout import (create_platform_payment_intent)
 from .api.spotify_utils import get_artist_top_track
 from .forms import (
     AddressForm,
@@ -266,25 +267,25 @@ def gig(request, artist, id):
     context["tickets_sold"] = context["gig"].tickets_sold()
     context["capacity_last_few"] = context["gig"].capacity * 0.9
 
-    # Pretix ticket options
-    pretix_enabled = all(
-        [
-            getattr(settings, "PRETIX_BASE_URL", ""),
-            getattr(settings, "PRETIX_API_TOKEN", ""),
-            getattr(settings, "PRETIX_ORGANIZER", ""),
-            getattr(settings, "PRETIX_EVENT", ""),
-        ]
-    )
+    # # Pretix ticket options
+    # pretix_enabled = all(
+    #     [
+    #         getattr(settings, "PRETIX_BASE_URL", ""),
+    #         getattr(settings, "PRETIX_API_TOKEN", ""),
+    #         getattr(settings, "PRETIX_ORGANIZER", ""),
+    #         getattr(settings, "PRETIX_EVENT", ""),
+    #     ]
+    # )
 
-    context["pretix_enabled"] = pretix_enabled
-    context["pretix_ticket_options"] = []
-    context["pretix_error"] = None
+    # context["pretix_enabled"] = pretix_enabled
+    # context["pretix_ticket_options"] = []
+    # context["pretix_error"] = None
 
-    if pretix_enabled:
-        try:
-            context["pretix_ticket_options"] = PretixCatalogue().list_ticket_options()
-        except PretixCatalogueError as e:
-            context["pretix_error"] = str(e)
+    # if pretix_enabled:
+    #     try:
+    #         context["pretix_ticket_options"] = PretixCatalogue().list_ticket_options()
+    #     except PretixCatalogueError as e:
+    #         context["pretix_error"] = str(e)
 
     return render(request, "Off_Axis/gig.html", context)
 

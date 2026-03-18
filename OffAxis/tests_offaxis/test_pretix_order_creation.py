@@ -69,7 +69,7 @@ class PretixOrderCreationTests(TestCase):
             total_price=self.gig.full_price() * 3,
         )
 
-        self.order = create_order_from_cart(self.cart,[item],item.total_price)
+        self.order = create_order_from_cart(self.cart,[item],item.total_price,"placeholder@test.com")
 
         self.order.pretix_reservation_token = "cart_abc123"
         self.order.save()
@@ -97,7 +97,7 @@ class PretixOrderCreationTests(TestCase):
             total_price=self.gig.full_price(),
         )
 
-        self.order = create_order_from_cart(self.cart,[item],item.total_price)
+        self.order = create_order_from_cart(self.cart,[item],item.total_price,"placeholder@test.com")
 
         with self.assertRaises(PretixOrderError):
             create_pretix_order_from_order(self.order, email="a@test.com")
@@ -118,7 +118,7 @@ class PretixOrderCreationTests(TestCase):
             total_price=self.gig.full_price(),
         )
         
-        self.order = create_order_from_cart(self.cart,[item],item.total_price)
+        self.order = create_order_from_cart(self.cart,[item],item.total_price,"placeholder@test.com")
 
         self.order.pretix_reservation_token = "cart_abc123"
         self.order.save()

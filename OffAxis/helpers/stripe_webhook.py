@@ -118,9 +118,11 @@ def handle_payment_intent_succeeded(event):
     order = Order.objects.get(id=order_id)
 
     if order_already_processed(order):
+        print("Order already processed")
         return
 
     # distribute_funds_for_order(order, pi)
+    # mark_order_as_paid(order)
 
     try:
         reserve_order_in_pretix(order)

@@ -65,6 +65,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (total > 20) {
       alert("Cart ticket limit is 20. Please reduce quantity before checkout.");
+      return;
+    }
     const email = emailInput.value.trim();
 
     console.log("checkout clicked");
