@@ -12,7 +12,8 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import Count, F
+from django.db.models.functions import TruncDate
 from django.http import HttpResponse, JsonResponse, QueryDict
 from django.http.response import (HttpResponseBadRequest,
                                   HttpResponseForbidden,
@@ -90,6 +91,20 @@ def index(request):
     context["artist_of_the_week"] = cms.artist_of_the_week
     return render(request, "Off_Axis/index.html", context)
 
+def artist_search_suggestions(request):
+    query = request.GET.get("q", "").strip()
+    if len(query) < 1:
+        return JsonResponse({"results": []})
+
+    artists = (
+        Artist.objects
+        .filter(is_approved=True, user__username__icontains=query)
+        .select_related("user")
+        .order_by("user__username")[:8]
+    )
+
+    results = [{"name": a.user.username, "slug": a.slug} for a in artists]
+    return JsonResponse({"results": results})
 
 def artists_view(request):
     context = {}
@@ -467,6 +482,76 @@ def clear_artist_genres(request):
         return JsonResponse({"success": True})
 
     return JsonResponse({"error": "Invalid request"}, status=400)
+
+
+@login_required
+def artist_ticket_stats(request, slug):
+    artist = get_object_or_404(Artist, slug=slug)
+
+    if request.user != artist.user and not request.user.is_staff:
+        return HttpResponseForbidden("You are not allowed to view this page.")
+
+    days = 30
+    today = now().date()
+    start_date = today - timedelta(days=days - 1)
+
+    gigs = (
+        Gig.objects.filter(artist=artist, date__date__gte=today)
+        .select_related("venue", "venue__address")
+        .order_by("date")
+    )
+
+    chart_cards = []
+    chart_payload = []
+
+    for gig in gigs:
+        daily_sales = (
+            Ticket.objects.filter(
+                gig=gig,
+                created_at__date__gte=start_date,
+                created_at__date__lte=today,
+            )
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(sold=Count("id"))
+            .order_by("day")
+        )
+
+        sales_by_day = {item["day"]: item["sold"] for item in daily_sales}
+        labels = [(start_date + timedelta(days=i)).strftime("%d %b") for i in range(days)]
+        values = [sales_by_day.get(start_date + timedelta(days=i), 0) for i in range(days)]
+
+        venue_name = gig.venue.name if gig.venue else "Unknown venue"
+        city = gig.venue.address.city if gig.venue and gig.venue.address else ""
+        location = f"{venue_name}, {city}" if city else venue_name
+
+        chart_cards.append(
+            {
+                "gig_id": gig.id,
+                "gig_date": gig.date.strftime("%d %b %Y"),
+                "location": location,
+                "total_last_30": sum(values),
+                "total_all_time": gig.tickets_sold(),
+            }
+        )
+        chart_payload.append(
+            {
+                "gig_id": gig.id,
+                "labels": labels,
+                "values": values,
+            }
+        )
+
+    return render(
+        request,
+        "Off_Axis/artist_ticket_stats.html",
+        {
+            "artist": artist,
+            "chart_cards": chart_cards,
+            "chart_data_json": json.dumps(chart_payload),
+            "days": days,
+        },
+    )
 
 
 @login_required

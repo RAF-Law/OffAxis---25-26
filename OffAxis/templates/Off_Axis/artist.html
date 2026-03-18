@@ -64,6 +64,12 @@
                 <a href="{% url 'my_tickets' %}">{% include "components/button.html" with id="my-tickets-button" type="button" variant="primary" text="My Tickets" size="sm" %}</a>
             </div>
             {% endif %}
+            <div style="margin-top: 8px; text-align: left;">
+                <a href="{% url 'artist_ticket_stats' artist.slug %}">
+                    {% include "components/button.html" with id="ticket-stats-button" type="button" variant="secondary" text="Ticket Stats" size="sm" %}
+                </a>
+            </div>
+
             {% if user == artist.user or user.is_staff%}
             <div style="margin-top: 8px; text-align: left;">
                 <button id="edit-profile-toggle" class="btn btn-secondary btn-sm">Edit Profile</button>

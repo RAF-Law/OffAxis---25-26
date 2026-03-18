@@ -13,6 +13,7 @@
         <link rel="stylesheet"
               href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
         {% block import_block %}{% endblock %}
+        <script src="{% static 'scripts/header-search.js' %}" defer></script>
         <script src="{% static 'scripts/navbar.js' %}"
                 data-static-url="{% static '' %}"></script>
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -56,6 +57,23 @@
                                 <a href="{% url 'become_artist' %}">Apply as Artist</a>
                             </li>
                         {% endif %}
+
+                        <li class="header-search">
+                            <button id="headerSearchToggle" class="header-search__toggle" type="button" aria-label="Search">
+                                <img src="{% static 'icons/search-icon.png' %}" alt="Search" id="headerSearchIcon">
+                            </button>
+
+
+                            <div id="headerSearchBox" class="header-search__box hidden">
+                                <input
+                                id="headerSearchInput"
+                                type="text"
+                                placeholder="Search artist..."
+                                autocomplete="off"
+                                />
+                                <ul id="headerSearchSuggestions" class="header-search__suggestions"></ul>
+                            </div>
+                        </li>
 
                         <li>
                             <a href="{% url 'cart' %}">
