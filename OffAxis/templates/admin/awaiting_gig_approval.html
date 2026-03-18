@@ -1,13 +1,17 @@
-{% extends "Off_Axis/base.html" %}
+{% extends "admin/base_site.html" %}
 {% load static %}
 
-{% block import_block %}
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'styles/admin/css/dashboard.css' %}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="{% static 'styles/awaiting_approval.css' %}">
 {% endblock %}
 
-{% block title_block %}Off Axis Gigs -  Gig Awaiting Approval{% endblock %}
+{% block title %}Off Axis Gigs - Gig Awaiting Approval{% endblock %}
 
-{% block body_block %}
+{% block content %}
 <div class="awaiting-approval-wrapper">
     <div>
         <h2>Gigs Awaiting Approval</h2>
@@ -29,8 +33,14 @@
                         <span class="custom-checkbox" aria-hidden="true"></span>
                     </label>
                 </form>
-                <a class="artist-name" href="{% url 'artist' gig.artist.slug %}">{{ gig.artist.user.username }}</a>
-                -<a class="artist-name" href="{% url 'gig' gig.artist.slug gig.id %}">{{ gig.venue.name }} ({{ gig.date|date:"d/m/Y" }})</a>
+                <a class="artist-name"
+                   href="{% url 'admin:OffAxis_artist_change' gig.artist.pk %}">
+                   {{ gig.artist.user.username }}
+                </a>
+                -<a class="artist-name"
+                    href="{{ gig.admin_change_url }}">
+                    {{ gig.venue.name }} ({{ gig.date|date:"d/m/Y" }})
+                </a>
                 - {{gig.description}}
             </li>
         {% empty %}
@@ -59,8 +69,14 @@
                         <span class="custom-checkbox" aria-hidden="true"></span>
                     </label>
                 </form>
-                <a class="artist-name" href="{% url 'artist' gig.artist.slug %}">{{ gig.artist.user.username }}</a>
-                -<a class="artist-name" href="{% url 'gig' gig.artist.slug gig.id %}">{{gig.venue.name}} ({{ gig.date|date:"d/m/Y" }})</a>
+                <a class="artist-name"
+                   href="{% url 'admin:OffAxis_artist_change' gig.artist.pk %}">
+                   {{ gig.artist.user.username }}
+                </a>
+                -<a class="artist-name"
+                    href="{{ gig.admin_change_url }}">
+                    {{ gig.venue.name }} ({{ gig.date|date:"d/m/Y" }})
+                </a>
                 - {{gig.description}}
             </li>
         {% empty %}

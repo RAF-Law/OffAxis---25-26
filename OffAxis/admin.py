@@ -1,6 +1,11 @@
 from django.contrib import admin
 from django.contrib.admin import AdminSite
 from django.utils.text import slugify
+from .forms import ArtistForm
+from django.utils.text import slugify
+from django.urls import path
+from . import views
+
 
 from .forms import ArtistForm
 from .models import (
@@ -37,9 +42,24 @@ class OffAxisAdminSite(AdminSite):
         if extra_context:
             context.update(extra_context)
         return super().index(request, extra_context=context)
+    
+    def get_urls(self):
+        urls = super().get_urls()
+        custom = [
+            path(
+                "awaiting-artist-approval/",
+                self.admin_view(views.admin_awaiting_approval_view),
+                name="awaiting_artist_approval",
+            ),
+            path(
+                "awaiting-gig-approval/",
+                self.admin_view(views.gig_awaiting_approval_view),
+                name="awaiting_gig_approval",
+            ),
+        ]
+        return custom + urls
 
 
-@admin.register(Artist)
 class ArtistAdmin(admin.ModelAdmin):
     form = ArtistForm
     fieldsets = (
@@ -83,7 +103,9 @@ class ContactInformationAdmin(admin.ModelAdmin):
     search_fields = ("first_name", "last_name", "email", "message_type")
 
 admin_site = OffAxisAdminSite(name="OffAxisAdmin")
+admin_site = OffAxisAdminSite(name="admin")
 admin.site = admin_site
+admin_site.register(Artist, ArtistAdmin)
 admin.site.register(Client)
 admin.site.register(SocialLink)
 admin.site.register(GenreTag)

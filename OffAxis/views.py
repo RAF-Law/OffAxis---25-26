@@ -54,6 +54,7 @@ from .helpers.stripe_webhook import (
     handle_account_updated,
     handle_payment_intent_succeeded,
 )
+from .helpers.checkout import create_platform_payment_intent
 from .helpers.cart import get_or_create_cart
 from .models import (
     CMS,
@@ -66,6 +67,8 @@ from .models import (
     SocialLink,
     Ticket,
 )
+
+
 
 
 def components(request):
@@ -571,10 +574,20 @@ def gig_awaiting_approval_view(request):
     gigs = Gig.objects.all().order_by("date")
     unapproved_gigs = [gig for gig in gigs if not gig.is_approved]
     approved_gigs = [gig for gig in gigs if gig.is_approved]
-    context = {}
-    context["unapproved_gigs"] = unapproved_gigs
-    context["approved_gigs"] = approved_gigs
-    return render(request, "Off_Axis/awaiting_gig_approval.html", context)
+
+    for gig in unapproved_gigs + approved_gigs:
+        try:
+            gig.admin_change_url = reverse(
+                f"admin:{gig._meta.app_label}_{gig._meta.model_name}_change", args=[gig.id]
+            )
+        except Exception:
+            gig.admin_change_url = "#"
+
+    context = {
+        "unapproved_gigs": unapproved_gigs,
+        "approved_gigs": approved_gigs,
+    }
+    return render(request, "admin/awaiting_gig_approval.html", context)
 
 
 @staff_member_required
@@ -585,7 +598,7 @@ def admin_awaiting_approval_view(request):
     context = {}
     context["unapproved_artists"] = unapproved_artists
     context["approved_artists"] = approved_artists
-    return render(request, "Off_Axis/awaiting_artist_approval.html", context)
+    return render(request, "admin/awaiting_artist_approval.html", context)
 
 
 @staff_member_required

@@ -79,9 +79,38 @@ html, body {
 /* Dashboard */
 .dashboard {
     margin: 0 auto;
-    padding: 0px;
+    padding: 0;
     max-width: auto;
-    background-color: black;
+    background-color: #0f1115;
+    color: #e6ebf2;
+}
+
+.dashboard .card {
+    --bs-card-bg: #1b2027 !important;
+    background-color: #1b2027 !important;
+    border: 1px solid #2e3642 !important;
+    color: #e6ebf2;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.dashboard .card-header {
+    background-color: #242b34 !important;
+    border-bottom: 1px solid #323b47 !important;
+    color: #f1f5fb;
+}
+
+.dashboard .card-body {
+    background-color: #1b2027 !important;
+    color: #d7dee8;
+}
+
+.dashboard .card a {
+    color: #8ab4ff;
+}
+
+.dashboard .card a:hover {
+    color: #b3ceff;
 }
 
 .dashboard .module {
@@ -101,14 +130,21 @@ html, body {
     text-align: center;
 }
 
+.dashboard .card .module,
+.dashboard .card table,
+.dashboard table {
+background-color: #1b2027 !important;
+color: #d7dee8;
+}
+
 /* Tables */
 .dashboard table {
     width: 100%;
     border-collapse: collapse;
     border-spacing: 0 8px;
     margin: 15px 0;
-    background: var(--oa-text-light);
-    color: var(--oa-text-dark);
+    background: #d7dce2 !important;
+    color: #1f2933;
 }
 
 .dashboard th, .dashboard td {
@@ -118,18 +154,21 @@ html, body {
 }
 
 .dashboard th {
-    background-color: var(--oa-blue);
-    color: var(--oa-text-light);
-    font-size: 0.95rem;
-    text-transform: uppercase;
+    background-color: #2a3340;
+    color: #f1f5fb;
+    border-color: #3a4452;
+}
+
+.dashboard td {
+    border-color: #323b47;
 }
 
 .dashboard tr:nth-child(even) {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: #20262f;
 }
 
 .dashboard tr:hover {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: #2a313c;
 }
 
 .dashboard td a {
@@ -145,12 +184,8 @@ html, body {
 
 /* Recent Actions */
 .module.recent-actions {
-    background: var(--header-bg);
-    border: 1px solid var(--oa-blue-dark);
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12);
-    margin-top: 15px;
+    background: #171c23;
+    border: 1px solid #2e3642;
 }
 
 .module.recent-actions h2 {
