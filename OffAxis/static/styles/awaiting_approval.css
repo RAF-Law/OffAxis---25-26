@@ -8,7 +8,11 @@
     box-sizing: border-box;
 }
 
-
+.awaiting-approval-wrapper h2 {
+    color: #c8c8c8;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    margin-bottom: 0.75rem;
+}
 
 .artist-approve-label {
     display: inline-flex;
@@ -97,4 +101,33 @@
 @media (max-width: 480px) {
     .custom-checkbox { width:18px; height:18px; }
     .artist-name { font-size: 14px; }
+}
+
+/* Make all non-link list text (dashes, descriptions) white and remove underline */
+.awaiting-approval-wrapper .artist-list .artist-item {
+  color: #ffffff !important;
+  text-decoration: none !important; /* remove underline from plain text */
+}
+
+/* Target direct non-anchor children (dashes, spans, text containers) to be explicit */
+.awaiting-approval-wrapper .artist-list .artist-item > *:not(a) {
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+
+/* Ensure anchor links remain white and underlined */
+.awaiting-approval-wrapper .artist-list .artist-item a.artist-name,
+.awaiting-approval-wrapper .artist-list .artist-item a.artist-name:link,
+.awaiting-approval-wrapper .artist-list .artist-item a.artist-name:visited {
+  color: #ffffff !important;
+  text-decoration: underline !important;
+  transition: none !important;
+}
+
+/* Hover/focus safety for links */
+.awaiting-approval-wrapper .artist-list .artist-item a.artist-name:hover,
+.awaiting-approval-wrapper .artist-list .artist-item a.artist-name:focus {
+  color: #ffffff !important;
+  text-decoration: underline !important;
+  transition: none !important;
 }

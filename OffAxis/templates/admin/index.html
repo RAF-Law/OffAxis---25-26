@@ -3,9 +3,9 @@
 
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static "admin/css/dashboard.css" %}">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{% static 'styles/admin/css/dashboard.css' %}">
 {% endblock %}
 
 {% block coltype %}colMS{% endblock %}
@@ -25,9 +25,8 @@
     <div class="collapse navbar-collapse" id="navbarNav">
         <ul class="navbar-nav">
             <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Dashboard</a></li>
-            <li class="nav-item"><a class="nav-link" href="{% url 'awaiting_artist_approval' %}">Artists Awaiting Approval</a></li>
-            <li class="nav-item"><a class="nav-link" href="/reports/">Reports</a></li>
-            <li class="nav-item"><a class="nav-link" href="/settings/">Settings</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'admin:awaiting_artist_approval' %}">Artist Approval</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'admin:awaiting_gig_approval' %}">Gig Approval</a></li>
         </ul>
         <ul class="navbar-nav ms-auto">
             <li class="nav-item"><a class="nav-link" href="{% url 'admin:password_change' %}">Change Password</a></li>
@@ -45,10 +44,10 @@
                     <h5 class="card-title">New Artists</h5>
                     <ul>
                         {% for artist in recent_unapproved_artists %}
-                        <li><a href="{% url 'artist' artist.slug %}">{{artist}}</a></li>
+                        <li><a href="{% url 'admin:OffAxis_artist_change' artist.pk %}">{{artist}}</a></li>
                         {% endfor %}
                     </ul>
-                    <a href="{% url 'awaiting_artist_approval' %}">See All</a>
+                    <a href="{% url 'admin:awaiting_artist_approval' %}">See All</a>
                 </div>
             </div>
         </div>
@@ -61,7 +60,7 @@
                         <li><a href="{% url 'gig' gig.artist.slug gig.id %}">{{gig.artist}} at {{gig.venue.name}} on {{gig.date}}</a></li>
                         {% endfor %}
                     </ul>
-                    <a href="{% url 'awaiting_gig_approval' %}">See All</a>
+                    <a href="{% url 'admin:awaiting_gig_approval' %}">See All</a>
                 </div>
             </div>
         </div>
@@ -106,37 +105,4 @@
         });
     });
 </script>
-{% endblock %}
-
-{% block sidebar %}
-<div id="content-related">
-    <div class="module recent-actions" id="recent-actions-module">
-        <h2>{% translate 'Recent actions' %}</h2>
-        <h3>{% translate 'My actions' %}</h3>
-        {% load log %}
-        {% get_admin_log 10 as admin_log for_user user %}
-        {% if not admin_log %}
-        <p>{% translate 'None available' %}</p>
-        {% else %}
-        <ul class="actionlist">
-            {% for entry in admin_log %}
-            <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
-                <span class="visually-hidden">{% if entry.is_addition %}{% translate 'Added:' %}{% elif entry.is_change %}{% translate 'Changed:' %}{% elif entry.is_deletion %}{% translate 'Deleted:' %}{% endif %}</span>
-                {% if entry.is_deletion or not entry.get_admin_url %}
-                {{ entry.object_repr }}
-                {% else %}
-                <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
-                {% endif %}
-                <br>
-                {% if entry.content_type %}
-                <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}</span>
-                {% else %}
-                <span class="mini quiet">{% translate 'Unknown content' %}</span>
-                {% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-        {% endif %}
-    </div>
-</div>
 {% endblock %}
