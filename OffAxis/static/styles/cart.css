@@ -296,6 +296,12 @@
     display: none;
 }
 
+.input-warning{
+  color:#eb6264;
+  font-size:15px;
+  margin-top:4px;
+}
+
 .email input{
   width:100%;
   padding:10px;

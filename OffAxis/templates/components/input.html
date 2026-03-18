@@ -53,7 +53,7 @@ props:
         </script>
     </div>
 {% elif type == 'select' %}
-        <select class="input input-{{ variant|default:"light" }} input-{{ size|default:"md" }} input-full-{{ full|default:"false" }}"
+        <select class="input input-{{ variant|default:"light" }} input-{{ size|default:"md" }} input-full-{{ full|default:"false" }} {{class}}"
         id="{{ id|default:"" }}"
         name="{{ name|default:"" }}"
         size="{{ htmlsize|default:"" }}"
@@ -66,7 +66,7 @@ props:
 </select>
 
 {% elif type == 'textarea' %}
-<textarea class="input input-{{ variant|default:"light" }} textarea-{{ size|default:"md" }} textarea-full-{{ full|default:"false" }}"
+<textarea class="input input-{{ variant|default:"light" }} textarea-{{ size|default:"md" }} textarea-full-{{ full|default:"false" }} {{class}}"
 id="{{ id|default:"" }}"
     name="{{ name|default:"" }}"
     size="{{ htmlsize|default:"" }}"
@@ -79,7 +79,7 @@ id="{{ id|default:"" }}"
 
 
 {% else %}
-    <input class="input input-{{ variant|default:"light" }} input-{{ size|default:"md" }} input-full-{{ full|default:"false" }}"
+    <input class="input input-{{ variant|default:"light" }} input-{{ size|default:"md" }} input-full-{{ full|default:"false" }} {{class}}"
            id="{{ id|default:"" }}"
            type="{{ type|default:"text" }}"
            placeholder="{{ placeholder|default:"" }}"

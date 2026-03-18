@@ -16,6 +16,9 @@
         <div class="checkout__cart-panel">
         <h2 class="panel__title">Your Order</h2>
         {% if error != "" %}<p class="cart__error">Error: {{ error }}</p>{% endif %}
+        <div class="quantity-field">
+            <div id="quantity-warning" class="input-warning"></div>
+        </div>
         <div class="cart__table-container">
             <table class="cart__table">
                 <thead>
@@ -45,7 +48,7 @@
                             <td>£{{ item.gig.full_price }}</td>
                             <td>
                                 <form action="/cart/" method="post">
-                                    {% include "components/input.html" with id="quantityInput" name="quantity" type="number" variant="light" placeholder="1" size="sm" min="1" max="10" value=item.quantity %}
+                                    {% include "components/input.html" with class="quantityInput" name="quantity" type="number" variant="light" placeholder="1" size="sm" min="1" value=item.quantity %}
                                     {% include "components/button.html" with id="updateButton" type="submit" variant="rainbow" text="Update" size="sm" %}
                                     <input type="hidden" name="gig_id" value="{{ item.gig.id }}">
                                     <input type="hidden" name="action" value="update">
