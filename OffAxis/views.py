@@ -726,13 +726,16 @@ def checkout(request): #API view for JS use
     )
     cart_items = CartItem.objects.filter(cart=cart)
 
+    data = json.loads(request.body)
+    email = data.get("email")
+
     if not cart_items.exists():
         return redirect(reverse("cart") + "?error=Cart is empty")
 
     payment_intent = create_platform_payment_intent(
         cart,
         cart_items,
-        request.user.email if request.user.is_authenticated else None,
+        email,
     )
 
     return JsonResponse({

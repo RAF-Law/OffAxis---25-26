@@ -64,7 +64,7 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
 
     total_cents = int(round(total * 100))
 
-    order = create_order_from_cart(cart, cart_items, total)
+    order = create_order_from_cart(cart, cart_items, total,customer_email)
 
     payment_intent = stripe.PaymentIntent.create(
         amount=total_cents,
