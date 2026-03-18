@@ -265,16 +265,89 @@ body::after {
   height: 60px;
 }
 
-.nav ul {
+.hidden { display: none; }
+
+.header-search { position: relative; }
+
+.header-search__toggle {
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.2rem;
+  padding: 10px 15px;
+  width: 50px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-search__box {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 8px;
+  z-index: 20;
+  padding: 8px;
+}
+
+#headerSearchInput {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #444;
+  border-radius: 6px;
+  background: #000;
+  color: #fff;
+}
+
+.header-search__suggestions {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.header-search__suggestions li a {
+  display: block;
+  padding: 8px 10px;
+  color: #fff;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+#shoppingCartIcon,
+#headerSearchIcon {
+  width: 20px;
+  height: 20px;
+  max-width: 20px;
+  max-height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+
+.header-search__suggestions li a:hover {
+  background: #222;
+}
+
+.nav > ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
+  align-items: center;
   gap: 20px;
 }
 
-.nav ul li {
+.nav > ul > li {
   margin: 0;
+  display: flex;
+  align-items: center;
 }
 
 .nav ul li a {

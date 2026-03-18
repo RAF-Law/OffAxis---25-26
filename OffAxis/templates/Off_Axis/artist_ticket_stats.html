@@ -1,0 +1,38 @@
+{% extends "Off_Axis/base.html" %}
+{% load static %}
+
+{% block title_block %}Ticket Stats{% endblock %}
+
+{% block import_block %}
+  <link rel="stylesheet" href="{% static 'styles/artist_ticket_stats.css' %}?v=2">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="{% static 'scripts/artist_ticket_stats.js' %}?v=2" defer></script>
+{% endblock %}
+
+{% block body_block %}
+  <section class="artist-ticket-stats container">
+    <h1>{{ artist.user.username }} - Ticket Stats</h1>
+    <p class="artist-ticket-stats__subtitle">
+       Ticket sales for the last {{ days }} days.
+    </p>
+
+    {% if chart_cards|length == 0 %}
+      <p class="artist-ticket-stats__empty">No upcoming gigs found for this artist.</p>
+    {% endif %}
+
+    {% for chart in chart_cards %}
+      <article class="artist-ticket-stats__card">
+        <h2>{{ chart.gig_date }}</h2>
+        <p class="artist-ticket-stats__meta">{{ chart.location }}</p>
+        <p class="artist-ticket-stats__totals">
+          Sold in last 30 days: {{ chart.total_last_30 }} | Total sold: {{ chart.total_all_time }}
+        </p>
+        <div class="artist-ticket-stats__chart-wrap">
+          <canvas id="ticket-chart-{{ chart.gig_id }}"></canvas>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+
+  <script id="ticket-stats-data" type="application/json">{{ chart_data_json|safe }}</script>
+{% endblock %}

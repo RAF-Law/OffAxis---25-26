@@ -43,6 +43,11 @@ urlpatterns = [
         name="admin_toggle_gig_approvals_batch",
     ),
     path(
+        "api/search-artists/",
+        views.artist_search_suggestions,
+        name="artist_search_suggestions",
+    ),
+    path(
         "awaiting-aritst-approval/",
         views.admin_awaiting_approval_view,
         name="awaiting_artist_approval",
@@ -142,12 +147,11 @@ urlpatterns = [
         name="clear_favorite_genres",
     ),
     path("my-tickets/", views.my_tickets, name="my_tickets"),
+    path("artist/<slug:slug>/ticket-stats/", views.artist_ticket_stats, name="artist_ticket_stats"),
     path("stripe_set_up/", views.stripe_set_up, name="stripe_set_up"),
     path("clear-artist-genres/", views.clear_artist_genres, name="clear_artist_genres"),
     path("artist/<slug:slug>/social-links/", views.artist_social_links, name="artist_social_links"),
-    path(
-        "delete_social_link_by_fields/",
-        views.delete_social_link_by_fields,
-        name="delete_social_link_by_fields"
-    ),
+    path("delete_social_link_by_fields/", views.delete_social_link_by_fields, name="delete_social_link_by_fields"),
+
+
 ]
