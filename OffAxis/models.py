@@ -260,6 +260,8 @@ class Order(models.Model):
 
     stripe_payment_intent_id = models.CharField(max_length=255)
 
+    checkout_email = models.EmailField()
+
     status = models.CharField(
         max_length=20,
         choices=[
@@ -328,3 +330,25 @@ class OrderCoupon(models.Model):
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
     coupon_code = models.CharField(max_length=100)
     discount_value = models.DecimalField(max_digits=10, decimal_places=2)
+
+class PendingTransfer(models.Model): #payout logic
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
+    amount = models.IntegerField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("pending", "Pending"),
+            ("transferred", "Transferred"),
+            ("failed", "Failed"),
+        ],
+        default="pending",
+    )
+
+    stripe_transfer_id = models.CharField(max_length=255, null=True, blank=True)
+    payment_intent_id = models.CharField(max_length=255)
+    
+    transferred_at = models.DateTimeField(null=True, blank=True)
+    available_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)

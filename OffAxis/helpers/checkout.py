@@ -1,7 +1,8 @@
-from ..models import OrderArtistTotal, CartCoupon, Order, OrderItem
+from ..models import OrderArtistTotal, CartCoupon, Order, OrderItem, PendingTransfer
 import stripe
 from django.conf import settings
 from django.utils import timezone
+from datetime import timedelta
 
 PLATFORM_FEE_PER_TICKET = 1.25
 
@@ -81,11 +82,13 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
     return payment_intent
 
 
-def create_order_from_cart(cart, cart_items, total_amount):
+
+def create_order_from_cart(cart, cart_items, total_amount, customer_email=""):
     order = Order.objects.create(
         cart=cart,
         total_amount=total_amount,
         status="pending",
+        checkout_email = customer_email
     )
 
     order_items = []
@@ -147,15 +150,35 @@ def mark_order_as_failed(order, reason=None):
 def distribute_funds_for_order(order, payment_intent):
     artist_totals = OrderArtistTotal.objects.filter(order=order)
 
+    now = timezone.now()
+    stripe_available_time = now + timedelta(days=7)
+
     for row in artist_totals:
         amount_cents = int(round(row.amount * 100))
 
         if amount_cents <= 0:
             continue
 
-        stripe.Transfer.create(
-            amount=amount_cents,
-            currency="gbp",
-            destination=row.artist.stripe_account_id,
-            transfer_group=payment_intent["id"],
+        gigs = (
+            order.orderitem_set
+            .filter(gig__artist=row.artist)
+            .values_list("gig__date", flat=True)
+        )
+
+        if gigs:
+            latest_gig_date = max(gigs)
+            gig_available_time = latest_gig_date + timedelta(days=1)
+        else:
+            gig_available_time = stripe_available_time 
+
+        available_at = max(stripe_available_time, gig_available_time)
+        #delaying the transfer by creating pending stuff
+        PendingTransfer.objects.get_or_create(
+            order=order,
+            artist=row.artist,
+            defaults={
+                "amount": amount_cents,
+                "payment_intent_id": payment_intent["id"],
+                "available_at": available_at,
+            },
         )

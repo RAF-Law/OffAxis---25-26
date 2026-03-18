@@ -16,7 +16,8 @@ from .models import (
     Gig,
     ContactInformation,
     CMS,
-    Order
+    Order,
+    OrderItem
 )
 
 
@@ -112,3 +113,4 @@ admin.site.register(GenreTag)
 admin.site.register(Gig)
 admin.site.register(CMS)
 admin.site.register(Order)
+admin.site.register(OrderItem)
