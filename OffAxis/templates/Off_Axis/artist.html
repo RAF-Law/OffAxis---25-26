@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="{% static "styles/gigs_section.css" %}">
     <script src="{% static "scripts/profile_upload_image.js" %}" type="module" defer></script>
     <script src="{% static "scripts/profile_edit_info.js" %}" type="module" defer></script>
-    <script src="{% static "scripts/profile_add_genres.js" %}" type="module" defer></script>
     <script src="{% static "scripts/profile_add_social_links.js" %}" type="module" defer></script>
     <script src="{% static 'scripts/delete_social_link.js' %}" type="module" defer></script>
+    <script src="{% static 'scripts/artist_profile_page.js' %}" defer></script>
 
 {% endblock %}
 
@@ -35,7 +35,13 @@
     {% endif %}
 
 
-    <section class="profile">
+    <section class="profile"
+             id="artist-profile-root"
+             data-artist-slug="{{ artist.slug }}"
+             data-add-genre-url="{% url 'add_genre' %}"
+             data-clear-genres-url="{% url 'clear_artist_genres' %}"
+             data-artist-social-links-url="{% url 'artist_social_links' artist.slug %}"
+             data-csrf-token="{{ csrf_token }}">
 
         {% if artist.is_approved or user.is_staff or user == artist.user %}
         <section class="profile-picture">
@@ -89,157 +95,6 @@
                     <button id="edit-bio-button" class="btn btn-primary btn-sm" data-artist-slug="{{ artist.slug }}">Edit Description</button>
                     <button id="save-bio-button" class="btn btn-primary btn-sm" style="display: none;">Save Description</button>
                 </div>
-                <script>
-                document.addEventListener("DOMContentLoaded", function() {
-                    const toggle = document.getElementById("edit-profile-toggle");
-                    if (!toggle) return;
-
-                    const updateSocialsHelper = () => {
-                        const linksContainer = document.getElementById("link-container");
-                        if (!linksContainer) return;
-                        const links = linksContainer.querySelectorAll("li a");
-                        const hasLinks =
-                            linksContainer.querySelectorAll(".link-item").length > 0 ||
-                            links.length > 0;
-                        const helper = document.getElementById("socials-helper");
-
-                        if (hasLinks) {
-                            if (helper) helper.remove();
-                            const helpers = linksContainer.querySelectorAll(".helper-text");
-                            helpers.forEach((el) => el.remove());
-                            links.forEach((link) => {
-                                const li = link.closest("li");
-                                if (li && !li.classList.contains("link-item")) {
-                                    li.classList.add("link-item");
-                                }
-                                const img = link.querySelector("img.social-logo");
-                                if (!img) {
-                                    const text = link.textContent.trim();
-                                    if (!text) return;
-                                    link.textContent = "";
-                                    const iconMap = {
-                                        Spotify: "/static/icons/spotify.png",
-                                        Instagram: "/static/icons/insta.png",
-                                        Facebook: "/static/icons/facebook.png",
-                                        YouTube: "/static/icons/youtube.png",
-                                        Youtube: "/static/icons/youtube.png",
-                                    };
-                                    const newImg = document.createElement("img");
-                                    newImg.className = "social-logo";
-                                    newImg.alt = text;
-                                    newImg.src = iconMap[text] || "/static/icons/user.svg";
-                                    newImg.style.width = "32px";
-                                    newImg.style.height = "32px";
-                                    link.appendChild(newImg);
-                                }
-                            });
-                            return;
-                        }
-
-                        if (!helper) {
-                            const newHelper = document.createElement("li");
-                            newHelper.className = "helper-text";
-                            newHelper.id = "socials-helper";
-                            newHelper.innerText = "Add a social link to help fans find you.";
-                            linksContainer.appendChild(newHelper);
-                        }
-                    };
-                    const updateGenresHelper = () => {
-                        const tags = document.getElementById("genre-tags");
-                        if (!tags) return;
-                        const hasGenres = tags.querySelectorAll(".genre").length > 0;
-                        const helper = document.getElementById("genres-helper");
-
-                        if (hasGenres) {
-                            if (helper) helper.remove();
-                            return;
-                        }
-
-                        if (!helper) {
-                            const newHelper = document.createElement("div");
-                            newHelper.className = "helper-text";
-                            newHelper.id = "genres-helper";
-                            newHelper.innerText = "Add your first genre so fans know your style.";
-                            tags.appendChild(newHelper);
-                        }
-                    };
-                    const syncSocialDeleteIcons = async () => {
-                        if (!isOpen) return;
-                        const linksContainer = document.getElementById("link-container");
-                        if (!linksContainer) return;
-
-                        try {
-                            const res = await fetch("{% url 'artist_social_links' artist.slug %}");
-                            if (!res.ok) return;
-                            const data = await res.json();
-                            if (!data.links) return;
-
-                            for (const linkData of data.links) {
-                                const anchors = linksContainer.querySelectorAll("li a");
-                                for (const a of anchors) {
-                                    const text = a.textContent.trim().toLowerCase();
-                                    const href = a.getAttribute("href") || "";
-                                    const matchesType = text === linkData.type.toLowerCase();
-                                    const matchesUrl = href === linkData.url;
-                                    if (!matchesType && !matchesUrl) continue;
-
-                                    const li = a.closest("li");
-                                    if (!li) continue;
-                                    li.classList.add("link-item");
-
-                                    let del = li.querySelector(".delete-social-link");
-                                    if (!del) {
-                                        del = document.createElement("div");
-                                        del.className = "delete-social-link edit-only";
-                                        del.setAttribute("data-social-link-id", linkData.id);
-                                        del.setAttribute("data-social-type", linkData.type);
-                                        del.setAttribute("data-social-url", linkData.url);
-                                        del.setAttribute("data-artist-slug", "{{ artist.slug }}");
-                                        const img = document.createElement("img");
-                                        img.src = "/static/icons/trash.svg";
-                                        img.alt = "Delete";
-                                        img.className = "delete-icon";
-                                        del.appendChild(img);
-                                        li.appendChild(del);
-                                    } else {
-                                        del.setAttribute("data-social-link-id", linkData.id);
-                                        del.setAttribute("data-social-type", linkData.type);
-                                        del.setAttribute("data-social-url", linkData.url);
-                                        del.setAttribute("data-artist-slug", "{{ artist.slug }}");
-                                    }
-                                }
-                            }
-                        } catch (error) {
-                            console.error(error);
-                        }
-                    };
-                    let isOpen = false;
-
-                    const setState = () => {
-                        const editables = document.querySelectorAll(".edit-only");
-                        for (const el of editables) {
-                            if (el.classList.contains("delete-social-link")) {
-                                el.style.display = isOpen ? "flex" : "none";
-                                continue;
-                            }
-                            el.style.display = isOpen ? "block" : "none";
-                        }
-                        toggle.textContent = isOpen ? "Close Editing" : "Edit Profile";
-                    };
-
-                    setState();
-                    updateSocialsHelper();
-                    updateGenresHelper();
-                    syncSocialDeleteIcons();
-                    toggle.addEventListener("click", () => {
-                        isOpen = !isOpen;
-                        setState();
-                        updateSocialsHelper();
-                        updateGenresHelper();
-                        syncSocialDeleteIcons();
-                    });
-                });
-                </script>
                 {% endif %}
             </section>
 
@@ -258,108 +113,8 @@
                 <label for="genre">Add Genre:</label>
                 {% csrf_token %}
                 {% include "components/input.html" with id="genre" name="genre" type="select" variant="dark" placeholder="Select Genres.." size="md" options=options %}
-                <script>
-                document.addEventListener("DOMContentLoaded", function() {
-                    document.getElementById("genre").setAttribute("data-artist-slug", "{{ artist.slug }}");
-                });
-                </script>
                 {% include "components/button.html" with id="add-genre-button" type="button" variant="primary" text="Add" size="sm" %}
                 {% include "components/button.html" with id="clear-genres-button" type="button" variant="secondary" text="Clear" size="sm" %}
-                <script>
-                document.addEventListener("DOMContentLoaded", function() {
-                    const addBtn = document.getElementById("add-genre-button");
-                    const clearBtn = document.getElementById("clear-genres-button");
-                    if (addBtn) addBtn.setAttribute("data-artist-slug", "{{ artist.slug }}");
-                    if (clearBtn) clearBtn.setAttribute("data-artist-slug", "{{ artist.slug }}");
-                });
-                </script>
-                <script>
-                document.getElementById("add-genre-button").addEventListener("click", async function(event) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-
-                    const select = document.getElementById("genre");
-                    const selectedGenre = select ? select.value : "";
-                    const artistSlug =
-                        this.getAttribute("data-artist-slug") ||
-                        (select ? select.getAttribute("data-artist-slug") : "");
-
-                    if (!artistSlug) {
-                        alert("Missing artist slug.");
-                        return;
-                    }
-
-                    const res = await fetch("{% url 'add_genre' %}", {
-                        method: "POST",
-                        headers: {
-                            "X-CSRFToken": "{{ csrf_token }}",
-                        },
-                        body: new URLSearchParams({
-                            genre: selectedGenre,
-                            artist_slug: artistSlug,
-                        }),
-                    });
-
-                    const data = await res.json();
-                    if (!data.success) return;
-
-                    const tags = document.getElementById("genre-tags");
-                    if (!tags) return;
-
-                    const existing = tags.querySelectorAll(".genre");
-                    for (const genreEl of existing) {
-                        if (genreEl.innerText.trim().toLowerCase() === selectedGenre.trim().toLowerCase()) {
-                            return;
-                        }
-                    }
-
-                    const emptyMessage = tags.querySelector(":scope > div:not(.genre)");
-                    if (emptyMessage) {
-                        emptyMessage.remove();
-                    }
-
-                    const helper = document.getElementById("genres-helper");
-                    if (helper) helper.remove();
-
-                    const newGenreDiv = document.createElement("div");
-                    newGenreDiv.className = "genre";
-                    newGenreDiv.innerText = selectedGenre;
-                    tags.appendChild(newGenreDiv);
-                });
-                </script>
-                <script>
-                document.getElementById("clear-genres-button").addEventListener("click", async function(event) {
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-
-                    const select = document.getElementById("genre");
-                    const artistSlug =
-                        this.getAttribute("data-artist-slug") ||
-                        (select ? select.getAttribute("data-artist-slug") : "");
-
-                    if (!artistSlug) {
-                        alert("Missing artist slug.");
-                        return;
-                    }
-
-                    const res = await fetch("{% url 'clear_artist_genres' %}", {
-                        method: "POST",
-                        headers: {
-                            "X-CSRFToken": "{{ csrf_token }}",
-                            "Content-Type": "application/x-www-form-urlencoded",
-                        },
-                        body: "artist_slug=" + encodeURIComponent(artistSlug),
-                    });
-
-                    const data = await res.json();
-                    if (!data.success) return;
-
-                    const tags = document.getElementById("genre-tags");
-                    if (tags) {
-                        tags.innerHTML = "<div class=\"helper-text\" id=\"genres-helper\">Add your first genre so fans know your style.</div>";
-                    }
-                });
-                </script>
             </div>
             {% endif %}
             </section>
