@@ -33,7 +33,6 @@ document.addEventListener("DOMContentLoaded", () => {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        parsing: false,
         normalized: true,
         plugins: {
           legend: { display: false },

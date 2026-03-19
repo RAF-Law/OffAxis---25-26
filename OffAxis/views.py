@@ -12,7 +12,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F
+from django.db.models import F, Sum
 from django.db.models.functions import TruncDate
 from django.http import HttpResponse, JsonResponse, QueryDict
 from django.http.response import (HttpResponseBadRequest,
@@ -65,6 +65,7 @@ from .models import (
     Festival,
     GenreTag,
     Gig,
+    OrderItem,
     SocialLink,
     Ticket,
 )
@@ -510,14 +511,15 @@ def artist_ticket_stats(request, slug):
 
     for gig in gigs:
         daily_sales = (
-            Ticket.objects.filter(
+            OrderItem.objects.filter(
                 gig=gig,
-                created_at__date__gte=start_date,
-                created_at__date__lte=today,
+                order__status="paid",
+                order__paid_at__date__gte=start_date,
+                order__paid_at__date__lte=today,
             )
-            .annotate(day=TruncDate("created_at"))
+            .annotate(day=TruncDate("order__paid_at"))
             .values("day")
-            .annotate(sold=Count("id"))
+            .annotate(sold=Sum("quantity"))
             .order_by("day")
         )
 
@@ -528,6 +530,12 @@ def artist_ticket_stats(request, slug):
         venue_name = gig.venue.name if gig.venue else "Unknown venue"
         city = gig.venue.address.city if gig.venue and gig.venue.address else ""
         location = f"{venue_name}, {city}" if city else venue_name
+        total_paid_tickets = (
+            OrderItem.objects.filter(gig=gig, order__status="paid")
+            .aggregate(total=Sum("quantity"))
+            .get("total")
+            or 0
+        )
 
         chart_cards.append(
             {
@@ -535,7 +543,7 @@ def artist_ticket_stats(request, slug):
                 "gig_date": gig.date.strftime("%d %b %Y"),
                 "location": location,
                 "total_last_30": sum(values),
-                "total_all_time": gig.tickets_sold(),
+                "total_all_time": total_paid_tickets,
             }
         )
         chart_payload.append(
