@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from OffAxis.helpers.emails import send_ticket_email
 from OffAxis.helpers.pretix_client import PretixClient, PretixAPIError
 from OffAxis.helpers.pretix_logging import pretix_log
 
@@ -171,8 +172,10 @@ def sync_pretix_tickets_for_order(order):
                 client_obj = getattr(user, "client", None)
             except User.DoesNotExist:
                 pass
-        
-        Ticket.objects.create(
+        if Ticket.objects.filter(qr_code_data=secret).exists():
+            continue
+            
+        ticket = Ticket.objects.create(
             gig=gig,
             user=client_obj,
             checkout_email=attendee_email or "",
@@ -183,3 +186,9 @@ def sync_pretix_tickets_for_order(order):
             discount_used="",
             qr_code_data=secret,
         )
+        
+        if ticket.checkout_email:
+            try:
+               send_ticket_email(ticket)
+            except Exception as e:
+                print(f"Failed to send ticket email for ticket {ticket.id}: {e}")
