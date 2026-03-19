@@ -83,6 +83,7 @@ class PretixOrderCreationTests(TestCase):
 
         args, kwargs = mock_post.call_args
         payload = kwargs["json"]
+        print(payload)
         self.assertEqual(payload["consume_carts"], ["cart_abc123"])
         self.assertEqual(len(payload["positions"]), 3)
         self.assertTrue(all(p["item"] == 123 for p in payload["positions"]))

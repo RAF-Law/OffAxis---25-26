@@ -1,4 +1,5 @@
 from OffAxis.models import Artist, Order
+from OffAxis.helpers.pretix_order import create_pretix_order_from_order, PretixOrderError
 from OffAxis.helpers.pretix_reservation import (
     reserve_order_in_pretix,
     PretixReservationError,
@@ -128,7 +129,8 @@ def handle_payment_intent_succeeded(event):
         reserve_order_in_pretix(order)
         distribute_funds_for_order(order, pi)
         mark_order_as_paid(order)
-    except PretixReservationError as e:
+        create_pretix_order_from_order(order, email=order.checkout_email)
+    except (PretixReservationError, PretixOrderError) as e:
         mark_order_as_failed(order, str(e))
         refund_payment_intent(pi["id"])
         return
