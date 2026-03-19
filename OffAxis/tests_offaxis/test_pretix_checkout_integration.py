@@ -94,7 +94,7 @@ class PretixCheckoutIntegrationTests(TestCase):
             side_effect=_blocked_request,
         ), patch(
             "OffAxis.helpers.pretix_client.PretixClient.post",
-            side_effect=[reservation_response, order_response],
+            side_effect=[reservation_response, reservation_response, order_response],
         ) as mock_post:
             # call reserve directly
             reserve_cart_in_pretix(self.cart)
@@ -114,7 +114,7 @@ class PretixCheckoutIntegrationTests(TestCase):
 
             # validate our second POST payload includes 'consume_carts=[token]'
             # call 0 for the reservation endpoint, 1 for the order endpoint
-            _, kwargs_order = mock_post.call_args_list[1]
+            _, kwargs_order = mock_post.call_args_list[2]
             payload = kwargs_order.get("json") or {}
 
             self.assertEqual(payload.get("consume_carts"), ["RESV_TOKEN"])
@@ -238,4 +238,4 @@ class PretixCheckoutIntegrationTests(TestCase):
             # reservations should continue to be stored; order failures should not clear them.
             self.cart.refresh_from_db()
             self.assertEqual(self.cart.pretix_reservation_token, "RESV_TOKEN")
-            self.assertEqual(self.cart.pretix_reservation_expires_at)
+            self.assertIsNotNone(self.cart.pretix_reservation_expires_at)

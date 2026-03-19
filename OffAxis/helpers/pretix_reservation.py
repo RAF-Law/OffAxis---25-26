@@ -74,9 +74,12 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
             )
 
         for _ in range(order_item.quantity):
-            payload: dict[str, Any] = {"item": gig.pretix_item_id}
+            payload: dict[str, Any] = {
+                "item": int(gig.pretix_item_id),
+                "price": str(gig.full_price())
+            }
             if getattr(gig, "pretix_variation_id", None) is not None:
-                payload["variation"] = gig.pretix_variation_id
+                payload["variation"] = int(gig.pretix_variation_id)
             positions.append(payload)
 
     if not positions:
@@ -84,11 +87,21 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
 
     # The Pretix endpoint for cart/reservation positions
     path = f"/api/v1/organizers/{org}/events/{event}/cartpositions/"
-
     client = PretixClient()
+    
+    token = None
+    expires_raw = None
 
     try:
-        data = client.post(path, json={"positions": positions})
+        for position in positions:
+            data = client.post(path, json=position)
+            if token is None:
+                token = (
+                    data.get("cart_id")
+                    or data.get("token")
+                    or data.get("reservation_token")
+                )
+                expires_raw = data.get("expires") or data.get("expires_at")
     except PretixAPIError as e:
         pretix_log(  # log failed reservation
             "error",
@@ -100,26 +113,13 @@ def reserve_order_in_pretix(order: Order) -> PretixReservationResult:
             exc=e,
         )
         raise PretixReservationError(str(e)) from e
-
-    token = data.get("token")
-    expires_raw = data.get("expires")
-
+        
     if not token or not expires_raw:
-        raise PretixReservationError(f"Unexpected Pretix reservation response: {data}")
-
+        raise PretixReservationError(f"Unexpected Pretix reservation response: missing token/expires.")
+    
     expires_at = _parse_expires_at(expires_raw)
     order.set_reservation(token=token, expires_at=expires_at)
     
-    pretix_log(
-        "info",
-        "pretix.reservation.success",
-        message="Pretix reservation created",
-        order_id=order.id,
-        organizer=org,
-        pretix_event=event,
-        extra={"token_present": bool(tokem)}
-    )
-
     pretix_log(  # log successful reservation
         "info",
         "pretix.reservation.success",
@@ -138,30 +138,47 @@ def reserve_cart_in_pretix(cart, *, client=None):
     client = client or PretixClient()
     org, event = _org_event()
     
-    cart_items = CartItem.objects.filter(cart=cart)
+    cart_items = CartItem.objects.filter(cart=cart).select_related("gig")
     positions = []
     
     for item in cart_items:
+        gig = item.gig
+        
         if not item.gig.pretix_item_id:
             raise PretixReservationError(f"Gig {item.gig.id} is missing a Pretix item mapping.")
-        positions.append(
-            {
-                "item": item.gig.pretix_item_id,
-                "quantity": item.quantity,
-            }
-        )
-        if not positions:
-            raise PretixReservationError("Cart is empty; there is nothing to reserve.")
+        for _ in range(item.quantity):
+            payload = {
+                "item": int(gig.pretix_item_id),
+                "price": str(gig.full_price()),
+        }
+        if gig.pretix_variation_id is not None:
+            payload["variation"] = int(gig.pretix_variation_id)
+        positions.append(payload)
+        
+    if not positions:
+        raise PretixReservationError("Cart is empty; there is nothing to reserve.")
             
     path = f"/api/v1/organizers/{org}/events/{event}/cartpositions/"
     
+    token = None
+    expires = None
     try:
-        data = client.post(path, json={"positions": positions})
+        for position in positions:
+            data = client.post(path, json=position)
+            if token is None:
+                token = (
+                    data.get("cart_id")
+                    or data.get("token")
+                    or data.get("reservation_token")
+                )
+                expires = data.get("expires") or data.get("expires_at")
     except PretixAPIError as e:
         raise PretixReservationError(str(e)) from e
-        
-    token = data.get("cart_id") or data.get("token") or data.get("reservation_token")
-    expires = data.get("expires") or data.get("expires_at")
+    
+    try:
+        data = client.post(path, json=positions)
+    except PretixAPIError as e:
+        raise PretixReservationError(str(e)) from e
     
     if not token or not expires:
         raise PretixReservationError(f"Unexpected Pretix reservation response: {data}")
@@ -170,4 +187,7 @@ def reserve_cart_in_pretix(cart, *, client=None):
     
     cart.set_pretix_reservation(token, expires_at)
     
-    return data
+    return {
+        "token": token,
+        "expires": expires,
+    }

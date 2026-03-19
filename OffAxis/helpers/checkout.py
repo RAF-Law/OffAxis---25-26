@@ -144,7 +144,7 @@ def mark_order_as_failed(order, reason=None):
     order.failed_at = timezone.now()
     order.failure_reason = reason
 
-    order.save(update_fields=["failed_at", "failure_reason"])
+    order.save(update_fields=["status","failed_at", "failure_reason"])
 
 
 def distribute_funds_for_order(order, payment_intent):
