@@ -17,7 +17,8 @@ from .models import (
     ContactInformation,
     CMS,
     Order,
-    OrderItem
+    OrderItem,
+    PendingTransfer
 )
 
 
@@ -114,3 +115,4 @@ admin.site.register(Gig)
 admin.site.register(CMS)
 admin.site.register(Order)
 admin.site.register(OrderItem)
+admin.site.register(PendingTransfer)
