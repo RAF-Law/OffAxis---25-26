@@ -65,7 +65,7 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
 
     total_cents = int(round(total * 100))
 
-    order = create_order_from_cart(cart, cart_items, total,customer_email)
+    order = create_order_from_cart(cart, cart_items, total, customer_email)
 
     payment_intent = stripe.PaymentIntent.create(
         amount=total_cents,
@@ -82,13 +82,12 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
     return payment_intent
 
 
-
 def create_order_from_cart(cart, cart_items, total_amount, customer_email=""):
     order = Order.objects.create(
         cart=cart,
         total_amount=total_amount,
         status="pending",
-        checkout_email = customer_email
+        checkout_email=customer_email
     )
 
     order_items = []
@@ -144,7 +143,7 @@ def mark_order_as_failed(order, reason=None):
     order.failed_at = timezone.now()
     order.failure_reason = reason
 
-    order.save(update_fields=["status","failed_at", "failure_reason"])
+    order.save(update_fields=["status", "failed_at", "failure_reason"])
 
 
 def distribute_funds_for_order(order, payment_intent):
@@ -169,10 +168,10 @@ def distribute_funds_for_order(order, payment_intent):
             latest_gig_date = max(gigs)
             gig_available_time = latest_gig_date + timedelta(days=1)
         else:
-            gig_available_time = stripe_available_time 
+            gig_available_time = stripe_available_time
 
         available_at = max(stripe_available_time, gig_available_time)
-        #delaying the transfer by creating pending stuff
+        # delaying the transfer by creating pending stuff
         PendingTransfer.objects.get_or_create(
             order=order,
             artist=row.artist,

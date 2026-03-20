@@ -1,0 +1,123 @@
+.coupon-page {
+    min-height: 80vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 40px 20px;
+}
+
+.coupon-card {
+    width: 100%;
+    max-width: 420px;
+
+    padding: 28px;
+
+    border-radius: 16px;
+
+    background: rgba(255, 255, 255, 0.04);
+    border: 2px dashed transparent;
+
+    border-image: linear-gradient(
+        90deg,
+        red,
+        orange,
+        yellow,
+        rgb(0, 177, 0),
+        cyan,
+        rgb(12, 12, 240),
+        violet
+    ) 1;
+
+    backdrop-filter: blur(10px);
+}
+
+.card-title {
+    margin-bottom: 20px;
+    text-align: center;
+    font-size: 22px;
+}
+
+.coupon-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.form-group input {
+    padding: 10px 12px;
+
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+
+    background: rgba(255, 255, 255, 0.03);
+    color: white;
+
+    outline: none;
+    transition: 0.2s;
+}
+
+.form-group input:focus {
+    border-color: #00ffa6;
+}
+
+.error {
+    color: #ff6b6b;
+    font-size: 12px;
+}
+
+.form-actions {
+    margin-top: 10px;
+}
+
+.submit-btn {
+    width: 100%;
+    padding: 12px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #00ffa6;
+    color: black;
+
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: 0.2s;
+}
+
+.submit-btn:hover {
+    background: #00cc85;
+}
+
+.input-with-suffix {
+    position: relative;
+    width: 100%;
+}
+
+.input-with-suffix input {
+    width: 100%;
+    padding-right: 40px;
+}
+
+#discount-suffix {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    opacity: 0.7;
+    font-weight: 500;
+}

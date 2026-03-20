@@ -49,13 +49,13 @@ from .forms import (
     ContactInformationForm,
     GigForm,
     VenueForm,
+    CreateCouponForm,
 )
 from .helpers.webhook_auth import verify_pretix_webhook_auth
 from .helpers.stripe_webhook import (
     handle_account_updated,
     handle_payment_intent_succeeded,
 )
-from .helpers.checkout import create_platform_payment_intent
 from .helpers.cart import get_or_create_cart
 from .models import (
     CMS,
@@ -68,9 +68,9 @@ from .models import (
     OrderItem,
     SocialLink,
     Ticket,
+    ArtistCoupon,
+    PendingTransfer,
 )
-
-
 
 
 def components(request):
@@ -96,6 +96,7 @@ def index(request):
     context["artist_of_the_week"] = cms.artist_of_the_week
     return render(request, "Off_Axis/index.html", context)
 
+
 def artist_search_suggestions(request):
     query = request.GET.get("q", "").strip()
     if len(query) < 1:
@@ -111,11 +112,13 @@ def artist_search_suggestions(request):
     results = [{"name": a.user.username, "slug": a.slug} for a in artists]
     return JsonResponse({"results": results})
 
+
 def artists_view(request):
     context = {}
     artists = Artist.objects.all()
     context["artists"] = artists
     return render(request, "Off_Axis/artists.html", context)
+
 
 def create_gig(request, slug):
     artist = get_object_or_404(Artist, slug=slug)
@@ -137,13 +140,13 @@ def create_gig(request, slug):
             print(venue_form.errors)
         if not gig_form.is_valid():
             print(gig_form.errors)
-            
+
         if address_form.is_valid() and venue_form.is_valid() and gig_form.is_valid():
             try:
                 requested_date = gig_form.cleaned_data["date"]
                 requested_venue_name = venue_form.cleaned_data["name"].strip().lower()
                 buffer = timedelta(hours=5)
-                
+
                 conflict = Gig.objects.filter(
                     venue__name__iexact=requested_venue_name,
                     date__gte=requested_date - buffer,
@@ -190,7 +193,7 @@ def create_gig(request, slug):
                         ]
                     ):
                         ensure_pretix_item_for_gig(gig)
-                    
+
                 return redirect(reverse("artist", args=[artist.slug]))
 
             except PretixGigSyncError as e:
@@ -205,8 +208,48 @@ def create_gig(request, slug):
     return render(request, "Off_Axis/create_gig.html", context)
 
 
+def create_coupon(request, slug):
+    artist = get_object_or_404(Artist, slug=slug)
+
+    if request.user != artist.user:
+        return redirect(reverse("index"))
+
+    if request.method == "POST":
+        form = CreateCouponForm(request.POST)
+
+        if form.is_valid():
+            coupon = form.save(commit=False)
+
+            coupon.artist = artist
+            coupon.save()
+
+            return redirect(reverse("artist", args=[artist.slug]))
+
+    else:
+        form = CreateCouponForm()
+
+    return render(request, "Off_Axis/create_coupon.html", {
+        "form": form,
+        "artist": artist,
+    })
+
+
 def artist_view(request, slug):
     artist = get_object_or_404(Artist, slug=slug)
+    coupons = ArtistCoupon.objects.filter(artist=artist)
+    pending_transfers = PendingTransfer.objects.filter(
+        artist=artist,
+        status__in=["pending", "failed"]
+    )
+
+    if request.user == artist.user and artist.onboarded is True:
+        pending_count = pending_transfers.count()
+        pending_total = pending_transfers.aggregate(
+            total=Sum("amount")
+        )["total"] / 100 or 0
+    else:
+        pending_count = 0
+        pending_total = 0
 
     # Get Spotify top track if artist has Spotify link
     top_track = None
@@ -223,8 +266,24 @@ def artist_view(request, slug):
         "artist": artist,
         "options": select_options,
         "top_track": top_track,
+        "coupons": coupons,
+        "pending_count": pending_count,
+        "pending_total": pending_total,
     }
     return render(request, "Off_Axis/artist.html", context)
+
+
+def delete_coupon(request, coupon_id):
+    coupon = get_object_or_404(ArtistCoupon, id=coupon_id)
+
+    if request.user != coupon.artist.user:
+        return redirect(reverse("index"))
+
+    if request.method == "POST":
+        artist_slug = coupon.artist.slug
+        coupon.delete()
+
+        return redirect("artist", slug=artist_slug)
 
 
 def register(request):
@@ -826,7 +885,8 @@ def cart(request):
     context["STRIPE_PUBLISHABLE_KEY"] = settings.STRIPE_PUBLISHABLE_KEY
     return render(request, "Off_Axis/cart.html", context)
 
-def checkout(request): #API view for JS use
+
+def checkout(request):  # API view for JS use
     cart = get_or_create_cart(
         request.user if request.user.is_authenticated else None,
         request.COOKIES.get("cart_id"),
@@ -848,6 +908,12 @@ def checkout(request): #API view for JS use
     return JsonResponse({
         "client_secret": payment_intent.client_secret
     })
+
+
+def apply_coupon(request):
+
+    return
+
 
 def checkout_completed(request):
     context = {
@@ -1102,6 +1168,7 @@ def remove_social_link(request, slug, social_type):
 
     return redirect("add_social_link", slug=artist.slug)
 
+
 def scan_tickets(request):
     if not request.user.is_authenticated or not hasattr(request.user, "artist"):
         return HttpResponseForbidden()
@@ -1134,7 +1201,7 @@ def scan_ticket_api(request, code):
 
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
-        
+
     try:
         ticket = check_in_ticket(code, request.user.artist)
     except PretixCheckinError as e:
@@ -1151,6 +1218,7 @@ def scan_ticket_api(request, code):
             "discount_used": ticket.discount_used,
         },
     )
+
 
 @login_required
 def export_gig_tickets(request, id):
@@ -1202,10 +1270,11 @@ def pretix_webhook(request):
         return HttpResponseNotAllowed(["POST"])
     if not verify_pretix_webhook_auth(request):
         return JsonResponse({"error": "Invalid or missing webhook auth"}, status=403)
-        
+
     # at the moment we accept authenticated Pretix webhooks;
     # Pretix event processing to be integreated in a subsequent issue.
     return JsonResponse({"success": True}, status=200)
+
 
 @csrf_exempt
 def stripe_webhook(request):
@@ -1228,11 +1297,12 @@ def stripe_webhook(request):
 
     if event["type"] == "account.updated":
         handle_account_updated(event)
-    
+
     if event["type"] == "payment_intent.succeeded":
         handle_payment_intent_succeeded(event)
 
     return HttpResponse(status=200)
+
 
 def stripe_set_up(request):
     if not request.user.is_authenticated or not request.user.artist:
@@ -1262,6 +1332,6 @@ def stripe_set_up(request):
         )
         return redirect(link.url)
 
-    #onboarding completed
+    # onboarding completed
     dashboard_link = stripe.Account.create_login_link(artist.stripe_account_id)
     return redirect(dashboard_link.url)

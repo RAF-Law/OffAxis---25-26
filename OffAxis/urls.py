@@ -152,6 +152,7 @@ urlpatterns = [
     path("clear-artist-genres/", views.clear_artist_genres, name="clear_artist_genres"),
     path("artist/<slug:slug>/social-links/", views.artist_social_links, name="artist_social_links"),
     path("delete_social_link_by_fields/", views.delete_social_link_by_fields, name="delete_social_link_by_fields"),
-
-
+    path("apply_coupon/", views.apply_coupon, name="apply_coupon"),
+    path("artist/<slug:slug>/create_coupon/", views.create_coupon, name="create_coupon"),
+    path("coupon/<int:coupon_id>/delete/", views.delete_coupon, name="delete_coupon"),
 ]

@@ -1,0 +1,68 @@
+{% extends "Off_Axis/base.html" %}
+{% load static %}
+{% block title_block %}Off Axis Gigs - Create Coupon {% endblock %}
+{% block import_block %}
+<link rel="stylesheet" href="{% static 'styles/create-coupon.css' %}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="{% static 'scripts/create-coupon.js' %}" defer></script>
+{% endblock %}
+
+{% block body_block %}
+
+<div class="coupon-page">
+    <div class="coupon-card">
+
+        <h2 class="card-title">Create Coupon</h2>
+
+        <form method="POST" class="coupon-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label>Coupon Code</label>
+                {{ form.code }}
+                {% if form.code.errors %}
+                    <div class="error">{{ form.code.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label>Discount Type</label>
+
+                <div class="radio-group">
+                    {{ form.type }}
+                </div>
+
+                {% if form.type.errors %}
+                    <div class="error">{{ form.type.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label>Discount Value</label>
+
+                <div class="input-with-suffix">
+                    {{ form.num }}
+                    <span id="discount-suffix">£</span>
+                </div>
+
+                {% if form.num.errors %}
+                    <div class="error">{{ form.num.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label>Expiry Date</label>
+                {{ form.expires_at }}
+                {% if form.expires_at.errors %}
+                    <div class="error">{{ form.expires_at.errors }}</div>
+                {% endif %}
+            </div>
+
+            {% include "components/button.html" with id="coupon-form-submit-button" type="submit" variant="primary" text="Create" size="md" %}
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}

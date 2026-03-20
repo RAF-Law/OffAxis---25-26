@@ -24,8 +24,10 @@ class PretixTicketSyncResult:
 
 def _org_event(
     organizer: Optional[str] = None,
-    event: Optional[str] = None,) -> tuple[str, str]:
-    """Fetches the organizer and event from settigs; Resolve Pretix organizer/event from explicit values or Django settings."""
+    event: Optional[str] = None,
+) -> tuple[str, str]:
+    """Fetches the organizer and event from settigs;
+    Resolve Pretix organizer/event from explicit values or Django settings."""
     org = organizer or getattr(settings, "PRETIX_ORGANIZER", "") or ""
     evt = event or getattr(settings, "PRETIX_EVENT", "") or ""
 
@@ -116,17 +118,18 @@ def sync_tickets_for_pretix_order(
         positions_count=positions_count,
         raw=data,
     )
-    
+
+
 def sync_pretix_tickets_for_order(order):
     from OffAxis.models import Gig, Ticket
-    
+
     order_code = getattr(order, "code", None)
     organizer = getattr(order, "organizer", None)
     event = getattr(order, "event", None)
-    
+
     if not order_code:
         return
-        
+
     try:
         data = fetch_pretix_order(
             order_code,
@@ -135,21 +138,21 @@ def sync_pretix_tickets_for_order(order):
         )
     except (PretixTicketSyncError, PretixAPIError):
         return
-    
+
     if data.get("status") != "p":
         return
-    
+
     buyer_email = data.get("email")
     positions = data.get("positions", [])
-    
+
     for position in positions:
         secret = position.get("secret")
         if not secret:
             continue
-        
+
         if Ticket.objects.filter(qr_code_data=secret).exists():
             continue
-            
+
         item_id = position.get("item")
         if item_id is None:
             continue
@@ -157,11 +160,11 @@ def sync_pretix_tickets_for_order(order):
             item_id = int(item_id)
         except (TypeError, ValueError):
             continue
-        
+
         gig = Gig.objects.filter(pretix_item_id=item_id).first()
         if not gig:
             continue
-            
+
         attendee_email = position.get("attendee_email") or buyer_email
         attendee_name = position.get("attendee_name") or ""
 
@@ -174,7 +177,7 @@ def sync_pretix_tickets_for_order(order):
                 pass
         if Ticket.objects.filter(qr_code_data=secret).exists():
             continue
-            
+
         ticket = Ticket.objects.create(
             gig=gig,
             user=client_obj,
@@ -186,9 +189,9 @@ def sync_pretix_tickets_for_order(order):
             discount_used="",
             qr_code_data=secret,
         )
-        
+
         if ticket.checkout_email:
             try:
-               send_ticket_email(ticket)
+                send_ticket_email(ticket)
             except Exception as e:
                 print(f"Failed to send ticket email for ticket {ticket.id}: {e}")

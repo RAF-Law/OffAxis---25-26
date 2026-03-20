@@ -1,8 +1,8 @@
 import uuid
 from decimal import Decimal
+from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.contrib.auth.models import User
-from django.db import models, transaction
 from django.template.defaultfilters import slugify
 from django.utils import timezone
 
@@ -99,7 +99,7 @@ class Gig(models.Model):
     venue = models.ForeignKey("Venue", on_delete=models.CASCADE)
     supporting_artists = models.ManyToManyField(
         "Artist", blank=True, related_name="supporting_artists"
-    ) #strip out in the future
+    )  # strip out in the future
     date = models.DateTimeField()
     price = models.DecimalField(max_digits=19, decimal_places=2)
     booking_fee = models.DecimalField(max_digits=19, decimal_places=2, default=Decimal("1.25"))
@@ -144,7 +144,7 @@ class Gig(models.Model):
     def approve(self):
         self.is_approved = True
         self.save(update_fields=["is_approved"])
-        
+
         from OffAxis.helpers.pretix_gig_mapping import ensure_pretix_mapping_for_gig
         transaction.on_commit(lambda: ensure_pretix_mapping_for_gig(self))
 
@@ -202,12 +202,11 @@ class Cart(models.Model):
         self.save(
             update_fields=["pretix_reservation_token", "pretix_reservation_expires_at"]
         )
-        
+
     def reservation_expired(self):
         if not self.pretix_reservation_expires_at:
             return True
         return timezone.now() >= self.pretix_reservation_expires_at
-
 
 
 class CartItem(models.Model):
@@ -215,6 +214,7 @@ class CartItem(models.Model):
     gig = models.ForeignKey("Gig", on_delete=models.CASCADE)
     quantity = models.IntegerField()
     total_price = models.DecimalField(max_digits=19, decimal_places=2)
+
 
 class Festival(models.Model):
     name = models.TextField(max_length=256)
@@ -232,6 +232,7 @@ class Festival(models.Model):
         self.slug = slugify(self.name)
         super().save(*args, **kwargs)
 
+
 class CMS(models.Model):
     just_announced_gigs = models.ManyToManyField(
         "Gig", blank=True, related_name="just_announced_in_cms"
@@ -243,12 +244,23 @@ class CMS(models.Model):
         "Artist", on_delete=models.CASCADE, null=True
     )
 
+
 class ArtistCoupon(models.Model):
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
-    code = models.CharField(max_length=50)
-    value = models.DecimalField(max_digits=6, decimal_places=2)
+    code = models.CharField(max_length=8, unique=True,)  # 8 digits, must be unique
+    type = models.CharField(
+        max_length=20,
+        choices=[
+            ("percentage", "Percentage"),
+            ("value", "Value"),
+        ],
+        default="percentage",
+    )
+    # num used by both percentage type & value (5 = 5% discount / 5￡ discount)
+    num = models.DecimalField(max_digits=6, decimal_places=2, validators=[MinValueValidator(0)])
     is_active = models.BooleanField(default=True)
     expires_at = models.DateTimeField(null=True, blank=True)
+
 
 class Order(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -256,7 +268,7 @@ class Order(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     cart = models.ForeignKey(Cart, on_delete=models.PROTECT)
 
-    total_amount = models.DecimalField(max_digits=19, decimal_places=2, default = 0)
+    total_amount = models.DecimalField(max_digits=19, decimal_places=2, default=0)
 
     stripe_payment_intent_id = models.CharField(max_length=255)
 
@@ -277,29 +289,29 @@ class Order(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True)
     failed_at = models.DateTimeField(null=True, blank=True)
     failure_reason = models.TextField(blank=True, null=True)
-    
+
     @property
     def pretix_reservation_token(self):
         return self.cart.pretix_reservation_token
-        
+
     @pretix_reservation_token.setter
     def pretix_reservation_token(self, value):
         self.cart.pretix_reservation_token = value
- 
+
     @property
     def pretix_reservation_expires_at(self):
         return self.cart.pretix_reservation_expires_at
-        
+
     @pretix_reservation_expires_at.setter
     def pretix_reservation_expires_at(self, value):
         self.cart.pretix_reservation_expires_at = value
-    
+
     def set_reservation(self, token, expires_at):
         self.cart.set_pretix_reservation(token, expires_at)
-    
+
     def clear_reservation(self):
         self.cart.clear_pretix_reservation()
-    
+
     def reservation_expired(self):
         return self.cart.reservation_expired()
 
@@ -311,10 +323,12 @@ class OrderItem(models.Model):
     price_at_purchase = models.DecimalField(max_digits=19, decimal_places=2)
     subtotal = models.DecimalField(max_digits=19, decimal_places=2)
 
-class OrderArtistTotal(models.Model): #a snapshot of payment. needed as payment processing might be unstable
+
+class OrderArtistTotal(models.Model):  # a snapshot of payment
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
     amount = models.DecimalField(max_digits=19, decimal_places=2)
+
 
 class CartCoupon(models.Model):
     cart = models.ForeignKey(Cart, on_delete=models.CASCADE)
@@ -325,13 +339,15 @@ class CartCoupon(models.Model):
     class Meta:
         unique_together = ("cart", "artist")
 
+
 class OrderCoupon(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
     coupon_code = models.CharField(max_length=100)
     discount_value = models.DecimalField(max_digits=10, decimal_places=2)
 
-class PendingTransfer(models.Model): #payout logic
+
+class PendingTransfer(models.Model):  # payout logic
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
     amount = models.IntegerField()
@@ -348,7 +364,6 @@ class PendingTransfer(models.Model): #payout logic
 
     stripe_transfer_id = models.CharField(max_length=255, null=True, blank=True)
     payment_intent_id = models.CharField(max_length=255)
-    
     transferred_at = models.DateTimeField(null=True, blank=True)
     available_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)

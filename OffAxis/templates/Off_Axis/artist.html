@@ -12,6 +12,7 @@
     <script src="{% static "scripts/profile_upload_image.js" %}" type="module" defer></script>
     <script src="{% static "scripts/profile_edit_info.js" %}" type="module" defer></script>
     <script src="{% static "scripts/profile_add_social_links.js" %}" type="module" defer></script>
+    <script src="{% static "scripts/profile_delete_coupon.js" %}" type="module" defer></script>
     <script src="{% static 'scripts/delete_social_link.js' %}" type="module" defer></script>
     <script src="{% static 'scripts/artist_profile_page.js' %}" defer></script>
 
@@ -182,8 +183,10 @@
                 {% endif %}
 
                 <section class="profile-gig-form">
-                {% if user.is_staff or user == artist.user  %}
-                <a href="{% url 'create-gig' slug=artist.slug %}" class="edit-only">{% include "components/button.html" with id="add-gig-form-button" type="submit" variant="primary" text="Post a new gig?" size="sm" %}</a>
+                {% if user == artist.user and artist.onboarded or user.is_staff %}
+                <a href="{% url 'create-gig' slug=artist.slug %}">{% include "components/button.html" with id="add-gig-form-button" type="submit" variant="primary" text="Post a new gig?" size="sm" %}</a>
+                {% else %}
+                <p class="helper-text">↓↓↓ You must complete Stripe onboarding before posting a gig ↓↓↓</p>
                 {% endif %}
                 </section>
             </section>
@@ -223,20 +226,102 @@
         <section>
         </section>
 
-        <section class="setupstripe">
-        {% if user.is_staff or user == artist.user  %}
-            <h2> {{ artist.user.username }}'s Stripe Account: </h2>
-            {% if artist.onboarded == False %}
-                <a href="{% url 'stripe_set_up' %}">
-                    {% include "components/button.html" with id="Set-up-stripe-button" type="submit" variant="primary" text="Set up your stripe account" size="sm" %}
-                </a>
-            {% else %}
-                <a href="{% url 'stripe_set_up' %}">
-                    {% include "components/button.html" with id="view-stripe" type="submit" variant="primary" text="View stripe dashboard" size="sm" %}
-                </a>
-            {% endif %}
+        {% if user == artist.user %}
+
+        {% if not artist.is_approved %}
+            <h2>The following two sections will only be available after artist status approved</h2>
+        <section>
+        </section>
         {% endif %}
+        
+        <section class="artist-dashboard">
+
+            <section class="dashboard-card">
+                <div class="card-header">
+                    <h2>{{ artist.user.username }}'s Stripe Account</h2>
+                </div>
+
+            {% if artist.is_approved %}
+                <div class="stripe-info">
+                    <div class="stripe-row">
+                        <span>Pending transactions</span>
+                        <span>{{ pending_count }}</span>
+                    </div>
+
+                    <div class="stripe-row">
+                        <span>Pending amount</span>
+                        <span>£{{ pending_total }}</span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                {% if artist.onboarded == False %}
+                    <a href="{% url 'stripe_set_up' %}">
+                        {% include "components/button.html" with id="Set-up-stripe-button" type="submit" variant="primary" text="Set up your stripe account" size="sm" %}
+                    </a>
+                {% else %}
+                    <a href="{% url 'stripe_set_up' %}">
+                        {% include "components/button.html" with id="view-stripe" type="submit" variant="primary" text="View stripe dashboard" size="sm" %}
+                    </a>
+                {% endif %}
+                </div>
+            {% endif %}
+            </section>
+
+            <section class="dashboard-card">
+                <div class="card-header">
+                    <h2>{{ artist.user.username }}'s Coupons</h2>
+                </div>
+            
+            {% if artist.is_approved %}
+                <div class="card-body column">
+
+                    <ul class="coupon-list">
+                    {% for coupon in coupons %}
+                        <li class="coupon-item">
+                            <strong>{{ coupon.code }}</strong>
+
+                            <span class="coupon-value">
+                            {% if coupon.type == "percentage" %}
+                                {{ coupon.num }}%
+                            {% else %}
+                                £{{ coupon.num }}
+                            {% endif %}
+                            </span>
+
+                            {% if not coupon.is_active %}
+                                <span class="inactive">(Inactive)</span>
+                            {% endif %}
+
+                            {% if coupon.expires_at %}
+                                <span class="expires">
+                                    Expires: {{ coupon.expires_at|date:"Y-m-d" }}
+                                </span>
+                            {% endif %}
+
+                            <button 
+                                class="delete-coupon-btn"
+                                data-id="{{ coupon.id }}"
+                                data-code="{{ coupon.code }}"
+                            >
+                                Delete
+                            </button>
+                        </li>
+                    {% endfor %}
+                    </ul>
+
+                    <div class="coupon-action">
+                        <a href="{% url 'create_coupon' artist.slug %}">
+                            {% include "components/button.html" with id="Set-up-stripe-button" type="submit" variant="primary" text="Create New Coupon" size="sm" %}
+                        </a>
+                    </div>
+
+                </div>
+            {% endif %}
+            </section>
+
         </section>
 
+        {% endif %}
     </section>
 {% endblock %}
