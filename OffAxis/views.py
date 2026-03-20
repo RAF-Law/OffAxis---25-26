@@ -91,8 +91,8 @@ def index(request):
     context = {}
     cms = CMS.objects.first()
     context["cms"] = cms
-    context["just_announced_gigs"] = cms.just_announced_gigs.all()[:4]
-    context["featured_gigs"] = cms.featured_gigs.all()[:4]
+    context["just_announced_gigs"] = cms.just_announced_gigs.filter(is_approved=True)[:4]
+    context["featured_gigs"] = cms.featured_gigs.filter(is_approved=True)[:4]
     context["artist_of_the_week"] = cms.artist_of_the_week
     return render(request, "Off_Axis/index.html", context)
 
@@ -455,8 +455,7 @@ def approve_gig(request, id):
         if "approve" in request.POST:
             gig.approve()
         else:
-            gig.is_approved = False
-            gig.save()
+            gig.unapprove()
     return redirect(reverse("gig", args=[gig.artist.slug, gig.id]))
 
 
@@ -742,8 +741,7 @@ def admin_toggle_gig_approvals_batch(request):
             gig.approve()
         else:
             if gig.is_approved:
-                gig.is_approved = False
-                gig.save()
+                gig.unapprove()
         updated.append(gig_id)
 
     return JsonResponse({"success": True, "updated": updated})

@@ -131,3 +131,20 @@
   text-decoration: underline !important;
   transition: none !important;
 }
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--body-bg) !important;
+}
+
+#container,
+#content,
+#content-main,
+.awaiting-approval-wrapper {
+  background-color: var(--body-bg) !important;
+}
+
+.awaiting-approval-wrapper {
+  min-height: calc(100vh - 56px);
+}

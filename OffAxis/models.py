@@ -107,7 +107,6 @@ class Gig(models.Model):
     description = models.TextField(max_length=500)
     gig_picture = models.ImageField(upload_to="gigs/", null=True, blank=True)
     is_approved = models.BooleanField(default=False)
-    stripe_product_id = models.TextField(max_length=256, null=True, blank=True)
 
     # Pretix Mappings
     pretix_item_id = models.IntegerField(null=True, blank=True)
@@ -144,9 +143,14 @@ class Gig(models.Model):
     def approve(self):
         self.is_approved = True
         self.save(update_fields=["is_approved"])
-
-        from OffAxis.helpers.pretix_gig_mapping import ensure_pretix_mapping_for_gig
-        transaction.on_commit(lambda: ensure_pretix_mapping_for_gig(self))
+        
+        from OffAxis.helpers.pretix_gig_sync import ensure_pretix_item_for_gig
+        transaction.on_commit(lambda: ensure_pretix_item_for_gig(self))
+    
+    def unapprove(self):
+        self.is_approved = False
+        self.save(update_fields=["is_approved"])
+        CMS.objects.filter(just_announced_gigs=self).update()
 
 
 class Venue(models.Model):

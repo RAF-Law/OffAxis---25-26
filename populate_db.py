@@ -8,14 +8,16 @@ import stripe
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "SH28.settings")
 django.setup()
 
+from django.conf import settings
 from django.utils.dateparse import parse_datetime
 from django.core.files.images import ImageFile
 from OffAxis.models import (Artist, Client, User, Gig, Venue,
                             GenreTag, Address, Festival, CMS)  # noqa: E402
 
 
-stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "placeholderagain")
-
+stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "placeholder")
+account_id = os.getenv("STRIPE_ACCOUNT_ID")
+stripe_seed_ready = bool(account_id)
 
 def populate() -> None:
     Artist.objects.all().delete()
@@ -27,7 +29,7 @@ def populate() -> None:
             "admin", "sh20.team.offaxis@gmail.com", "BespokePassword"
         )
         Client.objects.create(user=admin_user, phone_number="+447123456789")
-        admin_artist = add_artist("admin", "I am the admin", True)
+        admin_artist = add_artist("admin", "I am the admin", True, stripe_account_id=account_id, is_stripe_onboarded=stripe_seed_ready)
 
     admin_user = User.objects.get(username="admin")
     admin_artist = Artist.objects.get(user=admin_user)
@@ -43,11 +45,11 @@ def populate() -> None:
     add_genre_tag("Indie")
     add_genre_tag("Punk")
 
-    a1 = add_artist("Ed Armeson", "I am a musician", True)
-    a2 = add_artist("Precious Ink", "I am a musician", True)
-    a3 = add_artist("Sub Violet", "I am a musician", True)
-    a4 = add_artist("Deltamaniac", "I am a musician", True)
-    a5 = add_artist("The Demographic", "I am a musician", True)
+    a1 = add_artist("Ed Armeson", "I am a musician", True, is_stripe_onboarded=stripe_seed_ready, stripe_account_id=account_id)
+    a2 = add_artist("Precious Ink", "I am a musician", True, is_stripe_onboarded=stripe_seed_ready, stripe_account_id=account_id)
+    a3 = add_artist("Sub Violet", "I am a musician", True, is_stripe_onboarded=stripe_seed_ready, stripe_account_id=account_id)
+    a4 = add_artist("Deltamaniac", "I am a musician", True, is_stripe_onboarded=stripe_seed_ready, stripe_account_id=account_id)
+    a5 = add_artist("The Demographic", "I am a musician", True, is_stripe_onboarded=stripe_seed_ready, stripe_account_id=account_id)
 
     # more specific artists
     aurora_engine = add_artist(
@@ -61,28 +63,36 @@ def populate() -> None:
         "run at Edinburgh Festival Fringe (Terre for Made In Scotland) and "
         "secured airplay via BBC Radio Newcastle, Amazing Radio and more.",
         True,
-        "./OffAxis/static/images/AuroraEngine.png",
+        is_stripe_onboarded=stripe_seed_ready,
+        stripe_account_id=account_id,
+        image_path="./OffAxis/static/images/AuroraEngine.png",
     )
 
     becca_james = add_artist(
         "Becca James",
         "Becca James is a singer-songwriter from Glasgow, Scotland.",
         True,
-        "./OffAxis/static/images/BeccaJames.png",
+        is_stripe_onboarded=stripe_seed_ready,
+        stripe_account_id=account_id,
+        image_path="./OffAxis/static/images/BeccaJames.png",
     )
 
     harry_miles_watson = add_artist(
         "Harry Miles Watson",
         "Harry Miles Watson is a singer-songwriter from Glasgow, Scotland.",
         True,
-        "./OffAxis/static/images/HarryMilesWatson.png",
+        is_stripe_onboarded=stripe_seed_ready,
+        stripe_account_id=account_id,
+        image_path="./OffAxis/static/images/HarryMilesWatson.png",
     )
 
     ria_timkin = add_artist(
         "Ria Timkin",
         "Ria Timkin is a singer-songwriter from Glasgow, Scotland.",
         True,
-        "./OffAxis/static/images/RiaTimkin.png",
+        is_stripe_onboarded=stripe_seed_ready,
+        stripe_account_id=account_id,
+        image_path="./OffAxis/static/images/RiaTimkin.png",
     )
 
     add_artist("The Sun Day", "I am a musician", False)
@@ -106,66 +116,56 @@ def populate() -> None:
          "GettyImages-464461345.jpg.jpg?crop=3:2,smart&trim=&width=1200&auto=webp&quality=75"),
     )
 
-    gigs = Gig.objects.all()
-    for gig in gigs:
-        if gig.stripe_product_id is not None:
-            try:
-                stripe.Product.modify(gig.stripe_product_id, active=False)
-            except Exception as e:
-                print("Failed to archive product", gig.stripe_product_id)
-                print(e)
-                pass
-
     Gig.objects.all().delete()
 
     add_gig(
         aurora_engine,
         v2,
-        "2022-12-23 19:00:00",
+        "2026-12-23 19:00:00",
         10,
         100,
         "A gig by aurora_engine",
-        True,
-        "./OffAxis/static/images/AuroraEngine.png",
+        is_approved=True,
+        gig_picture_path="./OffAxis/static/images/AuroraEngine.png",
     )
 
     add_gig(
         becca_james,
         v1,
-        "2022-12-25 18:00:00",
+        "2026-12-25 18:00:00",
         10,
         100,
         "A gig by Becca James",
-        True,
-        "./OffAxis/static/images/BeccaJames.png",
+        is_approved=True,
+        gig_picture_path="./OffAxis/static/images/BeccaJames.png",
     )
 
     add_gig(
         harry_miles_watson,
         v1,
-        "2022-12-09 19:00:00",
+        "2026-12-09 19:00:00",
         10,
         100,
         "A gig by Harry Miles Watson",
-        True,
-        "./OffAxis/static/images/HarryMilesWatson.png",
+        is_approved=True,
+        gig_picture_path="./OffAxis/static/images/HarryMilesWatson.png",
     )
 
     add_gig(
         ria_timkin,
         v2,
-        "2022-12-05 19:00:00",
+        "2026-12-05 19:00:00",
         10,
         100,
         "A gig by Ria Timkin",
-        True,
-        "./OffAxis/static/images/RiaTimkin.png",
+        is_approved=True,
+        gig_picture_path="./OffAxis/static/images/RiaTimkin.png",
     )
 
     add_gig(
         a1,
         v1,
-        "2022-12-30 19:00:00",
+        "2026-12-30 19:00:00",
         10,
         100,
         "A gig by someone",
@@ -173,23 +173,25 @@ def populate() -> None:
     add_gig(
         a1,
         v1,
-        "2022-12-17 19:00:00",
+        "2026-12-17 19:00:00",
         12,
         50,
         "A gig by someone",
+        is_approved=True,
     )
     add_gig(
         a3,
         v1,
-        "2022-12-12 19:00:00",
+        "2026-12-12 19:00:00",
         6,
         20,
         "A gig by someone",
+        is_approved=True,
     )
     add_gig(
         a2,
         v2,
-        "2022-12-13 19:00:00",
+        "2026-12-13 19:00:00",
         8,
         35,
         "A gig by someone",
@@ -197,7 +199,7 @@ def populate() -> None:
     add_gig(
         a4,
         v2,
-        "2022-12-11 18:00:00",
+        "2026-12-11 18:00:00",
         9,
         15,
         "A gig by someone",
@@ -205,16 +207,17 @@ def populate() -> None:
     add_gig(
         a5,
         v1,
-        "2022-12-26 18:00:00",
+        "2026-12-26 18:00:00",
         14,
         40,
         "A gig by someone",
+        is_approved=True,
     )
 
     add_gig(
         admin_artist,
         v1,
-        "2022-12-29 19:00:00",
+        "2026-12-29 19:00:00",
         14,
         40,
         "test gig",
@@ -222,7 +225,7 @@ def populate() -> None:
 
     CMS.objects.all().delete()
     cms = CMS.objects.create()
-    gigs = Gig.objects.all()[:4]
+    gigs = Gig.objects.filter(is_approved=True)[:4]
     cms.just_announced_gigs.add(*gigs)
     cms.featured_gigs.add(*gigs)
     cms.artist_of_the_week = a1
@@ -260,36 +263,14 @@ def populate() -> None:
         "https://www.youtube.com/embed/wtOvDo1Mrh8?si=wFSIWqES72Fi3Fi0",
     )
 
-    if not User.objects.filter(username="admin").exists():
-        admin_user = User.objects.create_superuser(
-            "admin", "sh20.team.offaxis@gmail.com", "BespokePassword"
-        )
-        Client.objects.create(user=admin_user, phone_number="+447123456789")
-        admin_artist = Artist.objects.create(
-            user=admin_user, bio="I am the admin", is_approved=False
-        )
-        admin_artist.save()
-
-        add_gig(
-            admin_artist,
-            v1,
-            "2022-12-12 12:00:00",
-            14.00,
-            40,
-            "A gig by admin",
-        )
-        add_gig(
-            admin_artist,
-            v2,
-            "2022-12-12 12:00:00",
-            18.00,
-            100,
-            "A gig by admin 2",
-        )
-
 
 def add_artist(
-    name, bio, is_approved, image_path="./OffAxis/static/images/gig-placeholder.png"
+    name, 
+    bio, 
+    is_approved,
+    is_stripe_onboarded=False,
+    stripe_account_id="",
+    image_path="./OffAxis/static/images/gig-placeholder.png"
 ):
     u = User.objects.get_or_create(username=name)[0]
 
@@ -298,6 +279,8 @@ def add_artist(
             user=u,
             bio=bio,
             is_approved=is_approved,
+            onboarded=is_stripe_onboarded,
+            stripe_account_id=stripe_account_id,
             profile_picture=ImageFile(f),
         )[0]
 
@@ -332,9 +315,26 @@ def add_gig(
     price,
     capacity,
     description,
-    is_approved=True,
+    is_approved=False,
     gig_picture_path="./OffAxis/static/images/gig-placeholder.png",
 ):
+    artist_is_payout_ready = (
+        artist.is_approved
+        and artist.onboarded
+        and bool(artist.stripe_account_id)
+    )
+
+    pretix_ready = all(
+        [
+            getattr(settings, "PRETIX_BASE_URL", ""),
+            getattr(settings, "PRETIX_API_TOKEN", ""),
+            getattr(settings, "PRETIX_ORGANIZER", ""),
+            getattr(settings, "PRETIX_EVENT", ""),
+        ]
+    )
+
+    should_approve = is_approved and artist_is_payout_ready and pretix_ready
+
     with open(gig_picture_path, "rb") as f:
         g = Gig.objects.get_or_create(
             artist=artist,
@@ -344,10 +344,10 @@ def add_gig(
             capacity=capacity,
             description=description,
             gig_picture=ImageFile(f),
-            is_approved=is_approved,
+            is_approved=should_approve,
         )[0]
 
-    if is_approved:
+    if should_approve:
         g.approve()
 
     return g
@@ -384,4 +384,3 @@ def main() -> None:
 # Start execution here!
 if __name__ == "__main__":
     main()
-
