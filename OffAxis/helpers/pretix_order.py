@@ -132,11 +132,12 @@ def create_pretix_order_from_order(
     )
     return PretixOrderResult(code=code, status=status, url=url, raw=data)
 
+
 def create_pretix_order_from_cart(cart, *, email=None, client=None):
     from OffAxis.models import CartItem
     client = client or PretixClient()
     org, event = _org_event()
-    
+
     if (not cart.pretix_reservation_token) or cart.reservation_expired():
         raise PretixOrderError("Pretix reservation is missing or expired. Reserve the cart before creating an order.")
     positions = []
@@ -158,9 +159,9 @@ def create_pretix_order_from_cart(cart, *, email=None, client=None):
         "consume_carts": [cart.pretix_reservation_token],
         "send_mail": True,
     }
-    
+
     path = f"/api/v1/organizers/{org}/events/{event}/orders/"
-    
+
     try:
         data = client.post(
             path,
@@ -169,7 +170,7 @@ def create_pretix_order_from_cart(cart, *, email=None, client=None):
         )
     except PretixAPIError as e:
         raise PretixOrderError(str(e)) from e
-        
+
     return PretixOrderResult(
         code=data.get("code", ""),
         status=data.get("status", ""),

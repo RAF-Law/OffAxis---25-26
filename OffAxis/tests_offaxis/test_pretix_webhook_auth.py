@@ -17,7 +17,7 @@ class PretixWebhookAuthTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(res.status_code, 403)
-    
+
     def test_invalid_auth_returns_403(self):
         res = self.client.post(
             reverse("pretix_webhook"),
@@ -26,7 +26,7 @@ class PretixWebhookAuthTests(TestCase):
             HTTP_AUTHORIZATION=basic_auth("wrong", "nope"),
         )
         self.assertEqual(res.status_code, 403)
-    
+
     def test_valid_auth_returns_200(self):
         res = self.client.post(
             reverse("pretix_webhook"),
@@ -35,5 +35,3 @@ class PretixWebhookAuthTests(TestCase):
             HTTP_AUTHORIZATION=basic_auth("pretix_webhook", "secret"),
         )
         self.assertEqual(res.status_code, 200)
-        
-

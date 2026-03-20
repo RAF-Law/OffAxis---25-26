@@ -14,10 +14,10 @@ class PretixCheckinTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="artistuser", password="testpass")
         self.artist = Artist.objects.create(user=self.user)
-        
+
         self.other_user = User.objects.create_user(username="otherartist", password="testpass")
         self.other_artist = Artist.objects.create(user=self.other_user)
-        
+
         self.address = Address.objects.create(
             line_1="1 Test Street",
             line_2="",
@@ -26,7 +26,7 @@ class PretixCheckinTests(TestCase):
             state_or_province="Scotland",
             post_code="G1 1AA"
         )
-        
+
         self.venue = Venue.objects.create(
             name="Test Venue",
             address=self.address,
@@ -45,7 +45,7 @@ class PretixCheckinTests(TestCase):
             pretix_item_id=123,
             pretix_variation_id=None,
         )
-        
+
         self.other_gig = Gig.objects.create(
             artist=self.other_artist,
             venue=self.venue,
@@ -58,9 +58,9 @@ class PretixCheckinTests(TestCase):
             pretix_item_id=456,
             pretix_variation_id=None,
         )
-        
+
     def test_check_in_valid_ticket(self):
-        ticket =  Ticket.objects.create(
+        ticket = Ticket.objects.create(
             gig=self.gig,
             user=None,
             checkout_email="test@example.com",
@@ -71,22 +71,22 @@ class PretixCheckinTests(TestCase):
             discount_used="",
             qr_code_data=uuid4(),
         )
-        
+
         checked_in_ticket = check_in_ticket(str(ticket.qr_code_data), self.artist)
-        
+
         ticket.refresh_from_db()
-        
+
         self.assertEqual(checked_in_ticket.id, ticket.id)
         self.assertTrue(ticket.is_used)
-    
+
     def test_check_in_invalid_ticket_code(self):
         with self.assertRaises(PretixCheckinError) as context:
             check_in_ticket(str(uuid4()), self.artist)
-        
+
         self.assertEqual(str(context.exception), "Ticket Not Found.")
-    
+
     def test_check_in_for_wrong_artist(self):
-        ticket =  Ticket.objects.create(
+        ticket = Ticket.objects.create(
             gig=self.other_gig,
             user=None,
             checkout_email="wrong@example.com",
@@ -97,14 +97,14 @@ class PretixCheckinTests(TestCase):
             discount_used="",
             qr_code_data=uuid4(),
         )
-        
+
         with self.assertRaises(PretixCheckinError) as context:
             check_in_ticket(str(ticket.qr_code_data), self.artist)
-        
+
         self.assertEqual(str(context.exception), "This ticket does not belong to this artist.")
-    
+
     def test_check_in_already_used_ticket(self):
-        ticket =  Ticket.objects.create(
+        ticket = Ticket.objects.create(
             gig=self.gig,
             user=None,
             checkout_email="user@example.com",
@@ -116,8 +116,8 @@ class PretixCheckinTests(TestCase):
             qr_code_data=uuid4(),
             is_used=True,
         )
-        
+
         with self.assertRaises(PretixCheckinError) as context:
             check_in_ticket(str(ticket.qr_code_data), self.artist)
-        
+
         self.assertEqual(str(context.exception), "Ticket has already been checked in.")

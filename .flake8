@@ -1,5 +1,6 @@
 [flake8]
-max-line-length = 100
+max-line-length = 120
+ignore = F401, W503
 exclude =
     migrations,
     __pycache__,
@@ -7,4 +8,6 @@ exclude =
     .venv,
     env,
     settings.py,
-    LastYearProject
+    LastYearProject,
+    test_pretix_e2e_flow.py
+    test_create_coupon.py

@@ -16,6 +16,7 @@ This design is for avoiding insufficient balances when doing transfers
 & prevent cases where the payout occurs too early and then customer requests for a refund.
 """
 
+
 class Command(BaseCommand):
     help = "Process eligible pending transfers"
 
@@ -38,7 +39,7 @@ class Command(BaseCommand):
                 PendingTransfer.objects
                 .select_for_update(skip_locked=True)
                 .filter(
-                    status="pending",
+                    status__in=["pending", "failed"],
                     available_at__lte=now,
                 )
                 .order_by("available_at")[:limit]

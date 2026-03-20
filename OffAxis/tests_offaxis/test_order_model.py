@@ -1,5 +1,4 @@
 from django.test import TestCase
-from django.test import TestCase
 from django.contrib.auth.models import User
 from django.utils import timezone
 from decimal import Decimal
@@ -71,7 +70,7 @@ class OrderTestCase(TestCase):
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.00"),
-            customer_email= "placeholder@test.com"
+            customer_email="placeholder@test.com"
         )
 
         self.assertEqual(order.status, "pending")
@@ -92,7 +91,7 @@ class OrderTestCase(TestCase):
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.00"),
-            customer_email= "placeholder@test.com"
+            customer_email="placeholder@test.com"
         )
 
         mark_order_as_paid(order)
@@ -108,7 +107,7 @@ class OrderTestCase(TestCase):
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.00"),
-            customer_email= "placeholder@test.com"
+            customer_email="placeholder@test.com"
         )
 
         mark_order_as_paid(order)
@@ -125,7 +124,7 @@ class OrderTestCase(TestCase):
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.00"),
-            customer_email= "placeholder@test.com"
+            customer_email="placeholder@test.com"
         )
 
         mark_order_as_failed(order, reason="payment error")
@@ -141,7 +140,7 @@ class OrderTestCase(TestCase):
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.00"),
-            customer_email= "placeholder@test.com"
+            customer_email="placeholder@test.com"
         )
 
         mark_order_as_failed(order, reason="error1")
@@ -159,7 +158,7 @@ class OrderTestCase(TestCase):
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.00"),
-            customer_email= "placeholder@test.com"
+            customer_email="placeholder@test.com"
         )
 
         self.assertFalse(order_already_processed(order))
@@ -179,7 +178,7 @@ class OrderTestCase(TestCase):
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.00"),
-            customer_email= "placeholder@test.com"
+            customer_email="placeholder@test.com"
         )
 
         mark_order_as_failed(order, reason="fail")

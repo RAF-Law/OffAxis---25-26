@@ -1,8 +1,6 @@
 from django.contrib import admin
 from django.contrib.admin import AdminSite
 from django.utils.text import slugify
-from .forms import ArtistForm
-from django.utils.text import slugify
 from django.urls import path
 from . import views
 
@@ -18,7 +16,8 @@ from .models import (
     CMS,
     Order,
     OrderItem,
-    PendingTransfer
+    PendingTransfer,
+    ArtistCoupon
 )
 
 
@@ -44,7 +43,7 @@ class OffAxisAdminSite(AdminSite):
         if extra_context:
             context.update(extra_context)
         return super().index(request, extra_context=context)
-    
+
     def get_urls(self):
         urls = super().get_urls()
         custom = [
@@ -78,7 +77,7 @@ class ArtistAdmin(admin.ModelAdmin):
                     "genre_tags",
                     "slug",
                     "stripe_account_id",
-                    "onboarded", 
+                    "onboarded",
                 )
             },
         ),
@@ -86,11 +85,12 @@ class ArtistAdmin(admin.ModelAdmin):
     list_display = ("user", "is_approved", "slug", "stripe_account_id", "onboarded")
     search_fields = ("user__username", "slug")
     list_filter = ("is_approved",)
-    
+
     def save_model(self, request, obj, form, change):
         if not obj.slug:
             obj.slug = slugify(obj.user.username)
         super().save_model(request, obj, form, change)
+
 
 @admin.register(ContactInformation)
 class ContactInformationAdmin(admin.ModelAdmin):
@@ -104,6 +104,7 @@ class ContactInformationAdmin(admin.ModelAdmin):
     list_filter = ("message_type",)
     search_fields = ("first_name", "last_name", "email", "message_type")
 
+
 admin_site = OffAxisAdminSite(name="OffAxisAdmin")
 admin_site = OffAxisAdminSite(name="admin")
 admin.site = admin_site
@@ -116,3 +117,4 @@ admin.site.register(CMS)
 admin.site.register(Order)
 admin.site.register(OrderItem)
 admin.site.register(PendingTransfer)
+admin.site.register(ArtistCoupon)

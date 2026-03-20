@@ -1,9 +1,12 @@
+import re
 from django import forms
+from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from django.utils.text import slugify
 
 from .models import (Address, Artist, Client, ContactInformation, Gig,
-                     SocialLink, User, Venue)
+                     SocialLink, User, Venue, ArtistCoupon)
 
 
 class ClientForm(forms.ModelForm):
@@ -166,3 +169,57 @@ class GigForm(forms.ModelForm):
         if commit:
             gig.save()
         return gig
+
+
+class CreateCouponForm(forms.ModelForm):
+    def clean_code(self):  # auto code validity check, only support 8 digit number & letters
+        code = self.cleaned_data.get("code", "")
+        code = code.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9]{8}", code):
+            raise ValidationError("Code must contain 8 digits of letters and numbers")
+
+        return code
+
+    def clean_num(self):
+        num = self.cleaned_data.get("num")
+
+        if num is None:
+            raise ValidationError("Value is required")
+
+        if num < 0:
+            raise ValidationError("Value cannot be negative")
+
+        if num.as_tuple().exponent < -2:
+            raise ValidationError("Maximum 2 decimal places allowed")
+
+        coupon_type = self.cleaned_data.get("type")
+        if coupon_type == "percentage" and num > 100:
+            raise ValidationError("Percentage cannot exceed 100")
+
+        return num
+
+    def clean_expires_at(self):  # no later than now
+        expires_at = self.cleaned_data.get("expires_at")
+
+        if expires_at and expires_at < timezone.now():
+            raise ValidationError("Expiry date cannot be in the past")
+
+        return expires_at
+
+    class Meta:
+        model = ArtistCoupon
+        fields = [
+            "code",
+            "type",
+            "num",
+            "expires_at",
+        ]
+        widgets = {
+            "code": forms.TextInput(attrs={"placeholder": "Enter a 8 digit code"}),
+            "type": forms.RadioSelect,
+            "num": forms.TextInput(attrs={"placeholder": "Enter value"}),
+            "expires_at": forms.TextInput(attrs={
+                "id": "coupon-expires",
+                "placeholder": "Select date"
+            })
+        }
