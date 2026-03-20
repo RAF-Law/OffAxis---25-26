@@ -46,7 +46,6 @@ class PretixOrderCreationTests(TestCase):
             booking_fee=Decimal("1.25"),
             capacity=100,
             description="test gig",
-            stripe_product_id="prod_test_123",
             pretix_item_id=123,
             pretix_variation_id=None,
             is_approved=True,

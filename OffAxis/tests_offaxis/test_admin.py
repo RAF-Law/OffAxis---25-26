@@ -46,7 +46,7 @@ class AdminTests(TestCase):
         u = User.objects.create_user(username, f"{username}@example.com", "pass")
         return Artist.objects.create(user=u, is_approved=approved)
 
-    def _make_gig(self, artist, days_from_now=1, approved=False, stripe_product_id="prod_existing"):
+    def _make_gig(self, artist, days_from_now=1, approved=False):
         return Gig.objects.create(
             artist=artist,
             venue=self.venue,
@@ -56,7 +56,6 @@ class AdminTests(TestCase):
             capacity=100,
             description=f"Gig for {artist.user.username}",
             is_approved=approved,
-            stripe_product_id=stripe_product_id,
         )
 
     # Admin index dashboard tests
@@ -242,8 +241,8 @@ class AdminTests(TestCase):
 
     def test_toggle_gig_approvals_batch_updates_gigs(self):
         artist = self._make_artist("batch_gig_artist", approved=True)
-        g1 = self._make_gig(artist, days_from_now=5, approved=False, stripe_product_id="prod_1")
-        g2 = self._make_gig(artist, days_from_now=6, approved=True, stripe_product_id="prod_2")
+        g1 = self._make_gig(artist, days_from_now=5, approved=False)
+        g2 = self._make_gig(artist, days_from_now=6, approved=True)
 
         self.client.force_login(self.admin)
         resp = self.client.post(
@@ -281,7 +280,7 @@ class AdminTests(TestCase):
 
     def test_approve_gig_endpoint_updates_gig(self):
         artist = self._make_artist("approve_gig_artist", approved=True)
-        gig = self._make_gig(artist, approved=False, stripe_product_id="prod_preexisting")
+        gig = self._make_gig(artist, approved=False)
 
         self.client.force_login(self.admin)
         resp = self.client.post(reverse("approve_gig", args=[gig.id]), {"approve": "1"})
