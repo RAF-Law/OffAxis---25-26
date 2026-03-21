@@ -1079,6 +1079,7 @@ def checkout_completed(request):
             request.COOKIES.get("cart_id"),
         )
         CartItem.objects.filter(cart=cart).delete()
+        CartCoupon.objects.filter(cart=cart).delete()
 
     return render(request, "Off_Axis/checkout/completed.html", context)
 

@@ -98,7 +98,7 @@ def create_pretix_order_from_order(
         "positions": positions,
         # consume reserved cart positions only if order creation is successful.
         "consume_carts": [token],
-        "send_mail": True,
+        "send_mail": False,
     }
 
     try:
@@ -157,7 +157,7 @@ def create_pretix_order_from_cart(cart, *, email=None, client=None):
         "testmode": False,
         "require_approval": False,
         "consume_carts": [cart.pretix_reservation_token],
-        "send_mail": True,
+        "send_mail": False,
     }
 
     path = f"/api/v1/organizers/{org}/events/{event}/orders/"
