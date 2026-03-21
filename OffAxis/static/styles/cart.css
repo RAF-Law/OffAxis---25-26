@@ -303,6 +303,8 @@
 }
 
 #checkout-email{
+  margin-top: 10px;
+  margin-bottom: 20px;
   width:100%;
   padding:10px;
   margin-bottom: 20px;
@@ -310,4 +312,75 @@
   border:1px solid #444;
   background:#2a2a2a;
   color:white;
+}
+
+.coupon-box {
+    margin-bottom: 16px;
+}
+
+.coupon-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.coupon-input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border:1px solid #444;
+    background:#2a2a2a;
+    color: #ffffff;
+    font-size: 14px;
+    outline: none;
+}
+
+.coupon-btn {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: none;
+    background: #dd1167;
+    color: #ffffff;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+    font:bold;
+}
+
+.coupon-btn:hover {
+    background: #fd3689;
+}
+
+.coupon-remove {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: none;
+    background: #dd1167;
+    color: #ffffff;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.coupon-remove:hover {
+    background: #fd3689;
+    color: white;
+}
+
+.coupon-message {
+    margin-top: 6px;
+    font-size: 13px;
+    color: #aaa;
+}
+
+.hidden {
+    display: none;
+}
+
+.discounts {
+  color:rgba(255, 223, 231, 0.7);
+  font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
 }

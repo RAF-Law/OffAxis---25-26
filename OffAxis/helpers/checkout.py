@@ -1,22 +1,32 @@
-from ..models import OrderArtistTotal, CartCoupon, Order, OrderItem, PendingTransfer
+from ..models import OrderArtistTotal, CartCoupon, Order, OrderItem, PendingTransfer, OrderCoupon
 import stripe
+import os
 from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
+from decimal import Decimal
 
-PLATFORM_FEE_PER_TICKET = 1.25
+PLATFORM_FEE_PER_TICKET = Decimal(os.getenv("PLATFORM_FEE_PER_TICKET", "1.25"))
 
 
 def calculate_artist_subtotal(items, coupon=None):
-    subtotal = float(sum(item.gig.price * item.quantity for item in items))
+    subtotal = sum(
+        (item.gig.price * item.quantity for item in items),
+        Decimal("0.00")
+    )
 
-    if coupon:
-        if coupon.discount_type == "percent":
-            subtotal *= 1 - coupon.value / 100
-        else:
-            subtotal -= float(coupon.value)
+    if not coupon:
+        return subtotal
 
-    return max(subtotal, 0.0)
+    discount = Decimal("0.00")
+
+    if coupon.type == "percentage":
+        discount = subtotal * (coupon.num / Decimal("100"))
+
+    else:
+        discount = min(coupon.num, subtotal)
+
+    return subtotal - discount
 
 
 def save_order_artist_totals(order, artist_totals):
@@ -30,11 +40,10 @@ def save_order_artist_totals(order, artist_totals):
         )
 
 
-def get_coupon_for_artist(cart, artist):
+def get_coupon_for_artist(cart):
     try:
         return CartCoupon.objects.get(
             cart=cart,
-            artist=artist,
             coupon__is_active=True,
         ).coupon
     except CartCoupon.DoesNotExist:
@@ -49,19 +58,22 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
         grouped.setdefault(item.gig.artist, []).append(item)
 
     artist_totals = {}
-    total = 0.0
+    total = Decimal(0.0)
 
     for artist, items in grouped.items():
-        coupon = get_coupon_for_artist(cart, artist)
+        coupon = get_coupon_for_artist(cart)
 
-        artist_gross = calculate_artist_subtotal(items, coupon)
+        if coupon and coupon.artist_id == artist.id:
+            artist_gross = calculate_artist_subtotal(items, coupon)
+        else:
+            artist_gross = calculate_artist_subtotal(items, None)
 
         ticket_count = sum(item.quantity for item in items)
         platform_fee = ticket_count * PLATFORM_FEE_PER_TICKET
 
         artist_totals[artist.id] = artist_gross
 
-        total += artist_gross + platform_fee
+        total += Decimal(artist_gross) + platform_fee
 
     total_cents = int(round(total * 100))
 
@@ -103,6 +115,15 @@ def create_order_from_cart(cart, cart_items, total_amount, customer_email=""):
         )
 
     OrderItem.objects.bulk_create(order_items)
+
+    cart_coupon = (
+        CartCoupon.objects
+        .filter(cart=cart)
+        .select_related("coupon")
+        .first()
+    )
+    if cart_coupon:
+        OrderCoupon.objects.create(order=order, artist=cart_coupon.artist, coupon=cart_coupon.coupon)
 
     return order
 

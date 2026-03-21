@@ -177,3 +177,47 @@ def create_pretix_order_from_cart(cart, *, email=None, client=None):
         url=data.get("url"),
         raw=data,
     )
+
+
+def mark_pretix_order_as_paid(
+    pretix_order_code: str,
+    *,
+    client: Optional[PretixClient] = None,
+) -> None:
+
+    org, event = _org_event()
+    client = client or PretixClient()
+
+    pretix_log(
+        "info",
+        "pretix.order_mark_paid.start",
+        message="Marking Pretix order as paid",
+        organizer=org,
+        pretix_event=event,
+        order_code=pretix_order_code,
+    )
+
+    path = f"/api/v1/organizers/{org}/events/{event}/orders/{pretix_order_code}/mark_paid/"
+
+    try:
+        data = client.post(path, json={"send_email": True})
+    except PretixAPIError as e:
+        pretix_log(
+            "error",
+            "pretix.order_mark_paid.failed",
+            message="Failed to mark Pretix order as paid",
+            organizer=org,
+            pretix_event=event,
+            order_code=pretix_order_code,
+            exc=e,
+        )
+        raise PretixOrderError(str(e)) from e
+
+    pretix_log(
+        "info",
+        "pretix.order_mark_paid.success",
+        message="Pretix order marked as paid",
+        organizer=org,
+        pretix_event=event,
+        order_code=pretix_order_code,
+    )

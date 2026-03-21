@@ -10,6 +10,7 @@
         const PUBLISHABLE_KEY = "{{ STRIPE_PUBLISHABLE_KEY }}";
     </script>
     <script src="{% static 'scripts/checkout.js' %}"></script>
+    <script src="{% static 'scripts/apply_coupon.js' %}"></script>
 {% endblock import_block %}
 {% block body_block %}
     <section class="checkout__layout--split">
@@ -73,25 +74,56 @@
 
         <div class="checkout__payment-panel">
             <h2 class="panel__title payment__title">Checkout</h2>
-            <div class="payment__card-box">
-                <p>[ Coupon placeholder ]</p>
-            </div>
             <div class="email">
                 <input
                     type="email"
                     id="checkout-email"
                     placeholder="Enter email address"
+                    value="{% if request.user.is_authenticated %}{{ request.user.email }}{% endif %}"
                     required
                 />
             </div>
+            <div class="coupon-box">
+                <div class="coupon-row">
+                    <input
+                        type="text"
+                        id="coupon-code"
+                        placeholder="Enter coupon code"
+                        class="coupon-input"
+                        style="{% if cart_coupon %}display:none{% endif %}"
+                    />
+
+                    <p id="coupon-display" style="{% if not cart_coupon %}display:none{% endif %}">
+                        Applied Coupon: {{ cart_coupon.coupon.code }}
+                    </p>
+
+                    <button id="apply-coupon-btn" class="coupon-btn" style="{% if cart_coupon %}display:none{% endif %}">
+                        APPLY
+                    </button>
+
+                    <button id="remove-coupon-btn" class="coupon-remove" style="{% if not cart_coupon %}display:none{% endif %}">
+                        ✕
+                    </button>
+                </div>
+
+                <p id="coupon-message" class="coupon-message"></p>
+            </div>
+
+                <p class="discounts" id="original_price">
+                    Subtotal £{{ subtotal }}
+                </p>
+                
+
+                <p class="discounts" id="discount" style="{% if not cart_coupon %}display:none{% endif %}">
+                    Discount -£{{ discount }}
+                </p>
+
+                <p class="discounts" id="transaction_fee">
+                    Transaction Fee £{{ transaction_fee }}
+                </p>
+                
                 <div class="payment__totals">
-                    <tfoot>
-                        <tr>
-                            <td colspan="3">Total</td>
-                            <td>£{{ cart_total_price }}</td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
+                    <p id="total-price">Total £{{ cart_total_price }}</p>
                 </div>
             <div class="cart__controls">
                 {% if not cart_items %}
