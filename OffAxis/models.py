@@ -143,10 +143,10 @@ class Gig(models.Model):
     def approve(self):
         self.is_approved = True
         self.save(update_fields=["is_approved"])
-        
+
         from OffAxis.helpers.pretix_gig_sync import ensure_pretix_item_for_gig
         transaction.on_commit(lambda: ensure_pretix_item_for_gig(self))
-    
+
     def unapprove(self):
         self.is_approved = False
         self.save(update_fields=["is_approved"])
@@ -334,21 +334,17 @@ class OrderArtistTotal(models.Model):  # a snapshot of payment
     amount = models.DecimalField(max_digits=19, decimal_places=2)
 
 
-class CartCoupon(models.Model):
-    cart = models.ForeignKey(Cart, on_delete=models.CASCADE)
+class CartCoupon(models.Model):  # one per cart
+    cart = models.OneToOneField(Cart, on_delete=models.CASCADE)
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
     coupon = models.ForeignKey(ArtistCoupon, on_delete=models.CASCADE)
     applied_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
-        unique_together = ("cart", "artist")
-
 
 class OrderCoupon(models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    order = models.OneToOneField(Order, on_delete=models.CASCADE)
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE)
-    coupon_code = models.CharField(max_length=100)
-    discount_value = models.DecimalField(max_digits=10, decimal_places=2)
+    coupon = models.ForeignKey(ArtistCoupon, on_delete=models.CASCADE)
 
 
 class PendingTransfer(models.Model):  # payout logic

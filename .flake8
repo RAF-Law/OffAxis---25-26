@@ -11,3 +11,5 @@ exclude =
     LastYearProject,
     test_pretix_e2e_flow.py
     test_create_coupon.py
+    test_coupon_behaviour.py
+    pretix_order.py

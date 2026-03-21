@@ -88,13 +88,6 @@ document.addEventListener("DOMContentLoaded", () => {
     payButton.disabled = true;
     errorBox.textContent = "";
 
-    if (paymentElementMounted) {
-      loading.classList.add("hidden");
-      paymentElementDiv.classList.remove("hidden");
-      payButton.disabled = false;
-      return;
-    }
-
     try {
       const response = await fetch("/checkout/", {
         method: "POST",

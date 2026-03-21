@@ -5,6 +5,7 @@ import re
 from urllib.parse import urlencode, urlparse
 
 import stripe
+import os
 from datetime import timedelta
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
@@ -20,10 +21,11 @@ from django.http.response import (HttpResponseBadRequest,
                                   HttpResponseNotAllowed)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from OffAxis.helpers.pretix_catalogue import (
     PretixCatalogue,
@@ -42,6 +44,7 @@ from OffAxis.helpers.pretix_reservation import (
     reserve_cart_in_pretix,
 )
 from OffAxis.helpers.checkout import (create_platform_payment_intent)
+from OffAxis.helpers.coupon_validation import validate_cart_coupon
 from .api.spotify_utils import get_artist_top_track
 from .forms import (
     AddressForm,
@@ -69,8 +72,11 @@ from .models import (
     SocialLink,
     Ticket,
     ArtistCoupon,
+    CartCoupon,
     PendingTransfer,
 )
+
+PLATFORM_FEE_PER_TICKET = Decimal(os.getenv("PLATFORM_FEE_PER_TICKET", "1.25"))
 
 
 def components(request):
@@ -236,7 +242,7 @@ def create_coupon(request, slug):
 
 def artist_view(request, slug):
     artist = get_object_or_404(Artist, slug=slug)
-    coupons = ArtistCoupon.objects.filter(artist=artist)
+    coupons = ArtistCoupon.objects.filter(artist=artist).order_by("expires_at")
     pending_transfers = PendingTransfer.objects.filter(
         artist=artist,
         status__in=["pending", "failed"]
@@ -881,6 +887,47 @@ def cart(request):
 
         return response()
     context["STRIPE_PUBLISHABLE_KEY"] = settings.STRIPE_PUBLISHABLE_KEY
+
+    # update the coupon-related stats
+    def format_money(value: Decimal):
+        return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    subtotal = Decimal("0.00")
+    discount = Decimal("0.00")
+    transaction_fee = Decimal("0.00")
+    remaining_discount = Decimal("0.00")
+
+    cart_coupon = validate_cart_coupon(cart)
+    if cart_coupon:
+        coupon = cart_coupon.coupon
+        if coupon.type != "percentage":
+            remaining_discount = coupon.num
+
+    for item in cart_items:
+        price = item.gig.price * item.quantity
+        subtotal += price
+        transaction_fee += Decimal(PLATFORM_FEE_PER_TICKET) * item.quantity
+
+        if cart_coupon and item.gig.artist_id == cart_coupon.artist_id:
+            coupon = cart_coupon.coupon
+
+            if coupon.type == "percentage":
+                discount += price * (coupon.num / Decimal("100"))
+
+            else:
+                if remaining_discount > 0:
+                    applied = min(remaining_discount, price)
+                    discount += applied
+                    remaining_discount -= applied
+
+    discount = min(discount, subtotal)
+
+    total = subtotal - discount + transaction_fee
+    context["cart_coupon"] = cart_coupon
+    context["subtotal"] = format_money(subtotal)
+    context["discount"] = format_money(discount)
+    context["transaction_fee"] = transaction_fee
+    context["cart_total_price"] = format_money(total)
     return render(request, "Off_Axis/cart.html", context)
 
 
@@ -908,9 +955,116 @@ def checkout(request):  # API view for JS use
     })
 
 
+@require_POST
 def apply_coupon(request):
+    data = json.loads(request.body)
+    code = data.get("code")
 
-    return
+    cart = get_or_create_cart(
+        request.user if request.user.is_authenticated else None,
+        request.COOKIES.get("cart_id"),
+    )
+    cart_items = CartItem.objects.filter(cart=cart)
+
+    coupon = ArtistCoupon.objects.filter(
+        code=code,
+    ).select_related("artist").first()
+
+    if not coupon:
+        return JsonResponse({"success": False, "error": "Invalid coupon"})
+
+    if (
+        not coupon.is_active
+        or (coupon.expires_at and coupon.expires_at < timezone.now())
+    ):
+        coupon.is_active = False
+        coupon.save()
+        return JsonResponse({
+            "success": False,
+            "error": "Coupon expired"
+        })
+
+    has_artist = any(
+        item.gig.artist_id == coupon.artist_id
+        for item in cart_items
+    )
+
+    if not has_artist:
+        return JsonResponse({"success": False, "error": "Coupon not applicable"})
+
+    CartCoupon.objects.update_or_create(
+        cart=cart,
+        defaults={
+            "artist": coupon.artist,
+            "coupon": coupon
+        }
+    )
+
+    subtotal = Decimal("0.00")
+    discount = Decimal("0.00")
+    total = Decimal("0.00")
+    transaction_fee_total = Decimal("0.00")
+    remaining_discount = Decimal("0.00")
+
+    if coupon.type != "percentage":
+        remaining_discount = coupon.num
+
+    grouped = {}
+    for item in cart_items:
+        grouped.setdefault(item.gig.artist, []).append(item)
+
+        transaction_fee_total += Decimal(PLATFORM_FEE_PER_TICKET) * item.quantity
+
+    for artist, items in grouped.items():
+        original = sum(
+            (item.gig.price * item.quantity for item in items),
+            Decimal("0.00")
+        )
+
+        subtotal += original
+
+        if artist.id == coupon.artist_id:
+            if coupon.type == "percentage":
+                discount_amount = original * (coupon.num / Decimal("100"))
+                discount += discount_amount
+                total += (original - discount_amount)
+
+            else:
+                applied = min(remaining_discount, original)
+                discount += applied
+                total += (original - applied)
+                remaining_discount -= applied
+
+        else:
+            total += original
+
+    total += transaction_fee_total
+    return JsonResponse({
+        "success": True,
+        "subtotal": float(round(subtotal, 2)),
+        "discount": float(round(discount, 2)),
+        "fee": float(round(transaction_fee_total, 2)),
+        "total": float(round(total, 2)),
+        "couponcode": coupon.code,
+    })
+
+
+def del_apply_coupon(request):
+    cart = get_or_create_cart(
+        request.user if request.user.is_authenticated else None,
+        request.COOKIES.get("cart_id"),
+    )
+    cart_items = CartItem.objects.filter(cart=cart)
+
+    CartCoupon.objects.filter(cart=cart).delete()
+
+    total = sum((item.gig.price + PLATFORM_FEE_PER_TICKET) * item.quantity for item in cart_items)
+
+    return JsonResponse({
+        "success": True,
+        "subtotal": round(total, 2),
+        "total": round(total, 2),
+    })
 
 
 def checkout_completed(request):

@@ -26,7 +26,7 @@ def populate() -> None:
     # User.objects.get(username="admin").delete()
     if not User.objects.filter(username="admin").exists():
         admin_user = User.objects.create_superuser(
-            "admin", "sh20.team.offaxis@gmail.com", "BespokePassword"
+            "admin", "sh28.offaxis@gmail.com", "BespokePassword"
         )
         Client.objects.create(user=admin_user, phone_number="+447123456789")
         admin_artist = add_artist("admin", "I am the admin", True, stripe_account_id=account_id, is_stripe_onboarded=stripe_seed_ready)

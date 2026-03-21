@@ -17,7 +17,8 @@ from .models import (
     Order,
     OrderItem,
     PendingTransfer,
-    ArtistCoupon
+    ArtistCoupon,
+    OrderCoupon,
 )
 
 
@@ -118,3 +119,4 @@ admin.site.register(Order)
 admin.site.register(OrderItem)
 admin.site.register(PendingTransfer)
 admin.site.register(ArtistCoupon)
+admin.site.register(OrderCoupon)
