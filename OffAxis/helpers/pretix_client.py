@@ -13,7 +13,6 @@ class PretixClient:
 
     def _headers(self) -> dict:
         # Builds request headers for Pretix token authentication.
-        print("USING PRETIX HEADERS")
         return {
             "Authorization": f"Token {self.token}",
             "Content-Type": "application/json",

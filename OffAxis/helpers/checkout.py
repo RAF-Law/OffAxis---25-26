@@ -178,8 +178,6 @@ def distribute_funds_for_order(order, payment_intent):
 
         if amount_cents <= 0:
             continue
-        # no immediate transfer, create pendingtransfers and do transfer periodically
-        available_at = timezone.now() + timedelta(days=7)
 
         gigs = (
             order.orderitem_set
