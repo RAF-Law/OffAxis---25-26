@@ -250,9 +250,10 @@ def artist_view(request, slug):
 
     if request.user == artist.user and artist.onboarded is True:
         pending_count = pending_transfers.count()
-        pending_total = pending_transfers.aggregate(
+        total_cents = pending_transfers.aggregate(
             total=Sum("amount")
-        )["total"] / 100 or 0
+        )["total"] or 0
+        pending_total = total_cents / 100
     else:
         pending_count = 0
         pending_total = 0
@@ -1435,14 +1436,24 @@ def stripe_webhook(request):
         return HttpResponseNotAllowed(["POST"])
 
     payload = request.body
+    sig_header = request.META.get("HTTP_STRIPE_SIGNATURE")
 
-    try:
-        sig_header = request.META["HTTP_STRIPE_SIGNATURE"]
-        event = stripe.Webhook.construct_event(
-            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
-        )
-    except stripe.error.SignatureVerificationError:
-        return HttpResponseBadRequest(status=400)
+    secrets = [
+        os.getenv("STRIPE_WEBHOOK_SECRET_PLATFORM"),
+        os.getenv("STRIPE_WEBHOOK_SECRET_CONNECT"),
+    ]
+
+    event = None
+
+    for secret in secrets:
+        try:
+            event = stripe.Webhook.construct_event(
+                payload, sig_header, secret
+            )
+            print(f"✅ Verified with secret: {secret[:10]}...")
+            break
+        except Exception:
+            continue
 
     # Handle the event
     if not event:
