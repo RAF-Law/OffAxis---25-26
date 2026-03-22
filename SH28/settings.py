@@ -202,3 +202,16 @@ PRETIX_EVENT = os.environ.get("PRETIX_EVENT", "")
 PRETIX_WEBHOOK_USERNAME = os.environ.get("PRETIX_WEBHOOK_USERNAME", "")
 PRETIX_WEBHOOK_PASSWORD = os.environ.get("PRETIX_WEBHOOK_PASSWORD", "")
 
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+}

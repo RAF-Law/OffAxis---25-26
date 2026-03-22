@@ -68,6 +68,7 @@ build_and_push_image:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
+  before_script: []
   script:
     - mkdir -p /kaniko/.docker
 
