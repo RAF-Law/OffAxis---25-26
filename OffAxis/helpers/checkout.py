@@ -29,6 +29,39 @@ def calculate_artist_subtotal(items, coupon=None):
     return subtotal - discount
 
 
+def get_price_at_purchase(cart_item, cart_items, coupon=None):
+    # Here the base price does not include 1.25 transaction fee
+    # Man last year's project's really handling the checkout calculation badly
+    base_price = Decimal(cart_item.gig.price)
+
+    if not coupon:
+        return base_price + PLATFORM_FEE_PER_TICKET
+
+    if cart_item.gig.artist != coupon.artist:
+        return base_price + PLATFORM_FEE_PER_TICKET
+
+    if coupon.coupon.type == "percentage":
+        discount_multiplier = Decimal(1) - (Decimal(coupon.coupon.num) / Decimal(100))
+        return max(base_price * discount_multiplier + PLATFORM_FEE_PER_TICKET, Decimal("0.00"))
+
+    elif coupon.coupon.type == "value":
+        artist_items = [
+            item for item in cart_items
+            if item.gig.artist == coupon.artist
+        ]
+
+        total_quantity = sum(item.quantity for item in artist_items)
+
+        if total_quantity == 0:
+            return base_price
+
+        per_item_discount = Decimal(coupon.coupon.num) / Decimal(total_quantity)
+
+        return max(base_price - per_item_discount + PLATFORM_FEE_PER_TICKET, Decimal("0.00"))
+
+    return base_price + PLATFORM_FEE_PER_TICKET
+
+
 def save_order_artist_totals(order, artist_totals):
     OrderArtistTotal.objects.filter(order=order).delete()
 
@@ -75,6 +108,9 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
 
         total += Decimal(artist_gross) + platform_fee
 
+    if cart.donation:
+        total += 1
+
     total_cents = int(round(total * 100))
 
     order = create_order_from_cart(cart, cart_items, total, customer_email)
@@ -99,22 +135,9 @@ def create_order_from_cart(cart, cart_items, total_amount, customer_email=""):
         cart=cart,
         total_amount=total_amount,
         status="pending",
-        checkout_email=customer_email
+        checkout_email=customer_email,
+        donation=cart.donation
     )
-
-    order_items = []
-    for cart_item in cart_items:
-        order_items.append(
-            OrderItem(
-                order=order,
-                gig=cart_item.gig,
-                quantity=cart_item.quantity,
-                price_at_purchase=cart_item.gig.full_price(),
-                subtotal=cart_item.total_price,
-            )
-        )
-
-    OrderItem.objects.bulk_create(order_items)
 
     cart_coupon = (
         CartCoupon.objects
@@ -124,6 +147,21 @@ def create_order_from_cart(cart, cart_items, total_amount, customer_email=""):
     )
     if cart_coupon:
         OrderCoupon.objects.create(order=order, artist=cart_coupon.artist, coupon=cart_coupon.coupon)
+
+    order_items = []
+    for cart_item in cart_items:
+        price_at_purchase = get_price_at_purchase(cart_item, cart_items, cart_coupon)
+        order_items.append(
+            OrderItem(
+                order=order,
+                gig=cart_item.gig,
+                quantity=cart_item.quantity,
+                price_at_purchase=price_at_purchase,
+                subtotal=price_at_purchase * cart_item.quantity,
+            )
+        )
+
+    OrderItem.objects.bulk_create(order_items)
 
     return order
 

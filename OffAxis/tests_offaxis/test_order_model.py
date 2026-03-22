@@ -47,7 +47,7 @@ class OrderTestCase(TestCase):
             venue=self.venue,
             date=timezone.now(),
             price=Decimal("10.00"),
-            booking_fee=Decimal("1.00"),
+            booking_fee=Decimal("1.25"),
             capacity=100,
             description="gig"
         )
@@ -59,7 +59,7 @@ class OrderTestCase(TestCase):
             cart=self.cart,
             gig=self.gig,
             quantity=2,
-            total_price=Decimal("22.00")
+            total_price=Decimal("22.50")
         )
 
     # ==============================
@@ -69,19 +69,19 @@ class OrderTestCase(TestCase):
         order = create_order_from_cart(
             self.cart,
             [self.cart_item],
-            total_amount=Decimal("22.00"),
+            total_amount=Decimal("22.50"),
             customer_email="placeholder@test.com"
         )
 
         self.assertEqual(order.status, "pending")
-        self.assertEqual(order.total_amount, Decimal("22.00"))
+        self.assertEqual(order.total_amount, Decimal("22.50"))
 
         items = OrderItem.objects.filter(order=order)
         self.assertEqual(items.count(), 1)
 
         item = items.first()
         self.assertEqual(item.quantity, 2)
-        self.assertEqual(item.subtotal, Decimal("22.00"))
+        self.assertEqual(item.subtotal, Decimal("22.50"))
 
         # price_at_purchase = gig.full_price()
         self.assertEqual(item.price_at_purchase, self.gig.full_price())
@@ -90,7 +90,7 @@ class OrderTestCase(TestCase):
         order = create_order_from_cart(
             self.cart,
             [self.cart_item],
-            total_amount=Decimal("22.00"),
+            total_amount=Decimal("22.50"),
             customer_email="placeholder@test.com"
         )
 
@@ -106,7 +106,7 @@ class OrderTestCase(TestCase):
         order = create_order_from_cart(
             self.cart,
             [self.cart_item],
-            total_amount=Decimal("22.00"),
+            total_amount=Decimal("22.50"),
             customer_email="placeholder@test.com"
         )
 
@@ -123,7 +123,7 @@ class OrderTestCase(TestCase):
         order = create_order_from_cart(
             self.cart,
             [self.cart_item],
-            total_amount=Decimal("22.00"),
+            total_amount=Decimal("22.50"),
             customer_email="placeholder@test.com"
         )
 
@@ -139,7 +139,7 @@ class OrderTestCase(TestCase):
         order = create_order_from_cart(
             self.cart,
             [self.cart_item],
-            total_amount=Decimal("22.00"),
+            total_amount=Decimal("22.50"),
             customer_email="placeholder@test.com"
         )
 
@@ -157,7 +157,7 @@ class OrderTestCase(TestCase):
         order = create_order_from_cart(
             self.cart,
             [self.cart_item],
-            total_amount=Decimal("22.00"),
+            total_amount=Decimal("22.50"),
             customer_email="placeholder@test.com"
         )
 
@@ -177,7 +177,7 @@ class OrderTestCase(TestCase):
         order = create_order_from_cart(
             self.cart,
             [self.cart_item],
-            total_amount=Decimal("22.00"),
+            total_amount=Decimal("22.50"),
             customer_email="placeholder@test.com"
         )
 

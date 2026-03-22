@@ -133,7 +133,7 @@ class CouponApplyTests(TestCase):
         )
 
         data = response.json()
-        self.assertEqual(data["discount"], 2.00)
+        self.assertEqual(Decimal(data["discount"]), Decimal("2.00"))
 
     def test_fixed_discount_only_once(self):
         coupon = ArtistCoupon.objects.create(
@@ -152,7 +152,7 @@ class CouponApplyTests(TestCase):
         )
 
         data = response.json()
-        self.assertEqual(data["discount"], 10.00)
+        self.assertEqual(Decimal(data["discount"]), Decimal("10.00"))
 
     def test_discount_not_exceed_price(self):
         coupon = ArtistCoupon.objects.create(
@@ -171,7 +171,7 @@ class CouponApplyTests(TestCase):
         )
 
         data = response.json()
-        self.assertEqual(data["discount"], 20.00)
+        self.assertEqual(Decimal(data["discount"]), Decimal("20.00"))
 
     def test_coupon_only_affects_one_artist(self):
         coupon = ArtistCoupon.objects.create(
@@ -190,7 +190,7 @@ class CouponApplyTests(TestCase):
         )
 
         data = response.json()
-        self.assertEqual(data["discount"], 10.00)
+        self.assertEqual(Decimal(data["discount"]), Decimal("10.00"))
 
     def test_cartcoupon_created(self):
         coupon = ArtistCoupon.objects.create(

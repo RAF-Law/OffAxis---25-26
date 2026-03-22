@@ -74,6 +74,19 @@
 
         <div class="checkout__payment-panel">
             <h2 class="panel__title payment__title">Checkout</h2>
+            <div class="donation-section">
+                <p>Donate £1 to support emerging artists</p>
+
+                <label>
+                    <input type="radio" name="donation" value="yes" checked>
+                    Yes (£1.00)
+                </label>
+
+                <label>
+                    <input type="radio" name="donation" value="no">
+                    No thank you
+                </label>
+            </div>
             <div class="email">
                 <input
                     type="email"
@@ -116,6 +129,10 @@
 
                 <p class="discounts" id="discount" style="{% if not cart_coupon %}display:none{% endif %}">
                     Discount -£{{ discount }}
+                </p>
+
+                <p class="discounts" id="donation">
+                    Donation £1.00
                 </p>
 
                 <p class="discounts" id="transaction_fee">

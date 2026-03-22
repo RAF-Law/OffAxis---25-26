@@ -156,4 +156,6 @@ urlpatterns = [
     path("del_apply_coupon/", views.del_apply_coupon, name="del_apply_coupon"),
     path("artist/<slug:slug>/create_coupon/", views.create_coupon, name="create_coupon"),
     path("coupon/<int:coupon_id>/delete/", views.delete_coupon, name="delete_coupon"),
+    path("donation_on/", views.donation_on, name="donation_on"),
+    path("donation_off/", views.donation_off, name="donation_off"),
 ]

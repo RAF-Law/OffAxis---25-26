@@ -20,6 +20,18 @@ document.addEventListener("DOMContentLoaded", function () {
     const discountEl = document.getElementById("discount");
     const totalEl = document.getElementById("total-price");
     const messageEl = document.getElementById("coupon-message");
+    const donationEl = document.getElementById("donation");
+
+    function updateDonateSection() {
+        const donation = document.querySelector('input[name="donation"]:checked')?.value;
+
+        if (donation === "yes") {
+            donationEl.style.display = "block";
+        } else {
+            donationEl.style.display = "none";
+        }
+
+    }
 
     function setAppliedState(code) {
         input.value = code;
@@ -67,7 +79,7 @@ document.addEventListener("DOMContentLoaded", function () {
             subtotalEl.innerText = `Subtotal £${data.subtotal}`;
             discountEl.innerText = `Discount -£${data.discount}`;
             couponDisplay.innerText = `Applied Coupon: ${data.couponcode}`;
-            totalEl.innerText = `Total £${data.total}`;
+            totalEl.innerText = `Total £${data.total}`
 
             messageEl.innerText = "";
             messageEl.classList.remove("error");
@@ -93,8 +105,39 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (data.success) {
             resetState();
-            totalEl.innerText = `Total £${data.total}`;
+            totalEl.innerText = `Total £${data.total}`
         }
+    });
+    
+    document.querySelectorAll('input[name="donation"]').forEach(el => {
+        el.addEventListener("change", async function () {
+            const value = this.value;
+
+            const url = value === "yes"
+                ? "/donation_on/"
+                : "/donation_off/";
+
+            try {
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": getCSRFToken()
+                    }
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    updateDonateSection();
+                    totalEl.innerText = `Total £${data.total}`
+                } else {
+                    console.error("Donation update failed");
+                }
+
+            } catch (err) {
+                console.error("Donation request error:", err);
+            }
+        });
     });
 });
 
