@@ -43,6 +43,7 @@ from OffAxis.helpers.pretix_reservation import (
     PretixReservationError,
     reserve_cart_in_pretix,
 )
+from OffAxis.helpers.coupon_total import format_money, calculate_coupon_total
 from OffAxis.helpers.checkout import (create_platform_payment_intent)
 from OffAxis.helpers.coupon_validation import validate_cart_coupon
 from .api.spotify_utils import get_artist_top_track
@@ -890,46 +891,48 @@ def cart(request):
     context["STRIPE_PUBLISHABLE_KEY"] = settings.STRIPE_PUBLISHABLE_KEY
 
     # update the coupon-related stats
-    def format_money(value: Decimal):
-        return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-    subtotal = Decimal("0.00")
-    discount = Decimal("0.00")
-    transaction_fee = Decimal("0.00")
-    remaining_discount = Decimal("0.00")
-
-    cart_coupon = validate_cart_coupon(cart)
-    if cart_coupon:
-        coupon = cart_coupon.coupon
-        if coupon.type != "percentage":
-            remaining_discount = coupon.num
-
-    for item in cart_items:
-        price = item.gig.price * item.quantity
-        subtotal += price
-        transaction_fee += Decimal(PLATFORM_FEE_PER_TICKET) * item.quantity
-
-        if cart_coupon and item.gig.artist_id == cart_coupon.artist_id:
-            coupon = cart_coupon.coupon
-
-            if coupon.type == "percentage":
-                discount += price * (coupon.num / Decimal("100"))
-
-            else:
-                if remaining_discount > 0:
-                    applied = min(remaining_discount, price)
-                    discount += applied
-                    remaining_discount -= applied
-
-    discount = min(discount, subtotal)
-
-    total = subtotal - discount + transaction_fee
+    cart_coupon, subtotal, discount, transaction_fee, total = calculate_coupon_total(cart)
     context["cart_coupon"] = cart_coupon
     context["subtotal"] = format_money(subtotal)
     context["discount"] = format_money(discount)
     context["transaction_fee"] = transaction_fee
-    context["cart_total_price"] = format_money(total)
+    context["cart_total_price"] = format_money(total) + 1
+    # that +1 means defaultly get donation on
+    cart.donation = True
+    cart.save()
+
     return render(request, "Off_Axis/cart.html", context)
+
+
+@require_POST
+def donation_off(request):
+    cart = get_or_create_cart(
+        request.user if request.user.is_authenticated else None,
+        request.COOKIES.get("cart_id"),
+    )
+    cart.donation = False
+    cart.save()
+    cart_coupon, subtotal, discount, transaction_fee, total = calculate_coupon_total(cart)
+    return JsonResponse({
+        "success": True,
+        "total": format_money(total),
+    })
+
+
+@require_POST
+def donation_on(request):
+    cart = get_or_create_cart(
+        request.user if request.user.is_authenticated else None,
+        request.COOKIES.get("cart_id"),
+    )
+    cart.donation = True
+    cart.save()
+    cart_coupon, subtotal, discount, transaction_fee, total = calculate_coupon_total(cart)
+    total += 1
+    return JsonResponse({
+        "success": True,
+        "total": format_money(total),
+    })
 
 
 def checkout(request):  # API view for JS use
@@ -956,7 +959,7 @@ def checkout(request):  # API view for JS use
     })
 
 
-@require_POST
+@require_POST  # frontend view use
 def apply_coupon(request):
     data = json.loads(request.body)
     code = data.get("code")
@@ -1040,12 +1043,14 @@ def apply_coupon(request):
             total += original
 
     total += transaction_fee_total
+    if cart.donation:
+        total += 1
     return JsonResponse({
         "success": True,
-        "subtotal": float(round(subtotal, 2)),
-        "discount": float(round(discount, 2)),
-        "fee": float(round(transaction_fee_total, 2)),
-        "total": float(round(total, 2)),
+        "subtotal": round(subtotal, 2),
+        "discount": round(discount, 2),
+        "fee": round(transaction_fee_total, 2),
+        "total": round(total, 2),
         "couponcode": coupon.code,
     })
 
@@ -1061,6 +1066,8 @@ def del_apply_coupon(request):
 
     total = sum((item.gig.price + PLATFORM_FEE_PER_TICKET) * item.quantity for item in cart_items)
 
+    if cart.donation:
+        total += 1
     return JsonResponse({
         "success": True,
         "subtotal": round(total, 2),
@@ -1450,10 +1457,9 @@ def stripe_webhook(request):
             event = stripe.Webhook.construct_event(
                 payload, sig_header, secret
             )
-            print(f"✅ Verified with secret: {secret[:10]}...")
             break
         except Exception:
-            continue
+            return HttpResponseBadRequest(status=400)
 
     # Handle the event
     if not event:

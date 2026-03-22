@@ -190,6 +190,7 @@ class Address(models.Model):
 
 class Cart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    donation = models.BooleanField(default=True)
     pretix_reservation_token = models.CharField(max_length=255, blank=True, null=True)
     pretix_reservation_expires_at = models.DateTimeField(blank=True, null=True)
 
@@ -268,6 +269,7 @@ class ArtistCoupon(models.Model):
 
 class Order(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    donation = models.BooleanField(default=False)
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     cart = models.ForeignKey(Cart, on_delete=models.PROTECT)
@@ -276,7 +278,7 @@ class Order(models.Model):
 
     stripe_payment_intent_id = models.CharField(max_length=255)
 
-    checkout_email = models.EmailField()
+    checkout_email = models.EmailField(default="")
 
     status = models.CharField(
         max_length=20,
@@ -326,6 +328,7 @@ class OrderItem(models.Model):
     quantity = models.IntegerField()
     price_at_purchase = models.DecimalField(max_digits=19, decimal_places=2)
     subtotal = models.DecimalField(max_digits=19, decimal_places=2)
+    # The above two are calculated without platform fee
 
 
 class OrderArtistTotal(models.Model):  # a snapshot of payment
