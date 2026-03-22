@@ -116,7 +116,6 @@ def handle_account_updated(event):
 
 
 def handle_payment_intent_succeeded(event):
-    print("ENTER HANDLER")
     pi = event["data"]["object"]
     order_id = pi["metadata"]["order_id"]
     order = Order.objects.get(id=order_id)
