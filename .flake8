@@ -13,3 +13,4 @@ exclude =
     test_create_coupon.py
     test_coupon_behaviour.py
     pretix_order.py
+    pretix_ticket_sync.py

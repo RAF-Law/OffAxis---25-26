@@ -18,6 +18,7 @@ nav:
       - WooCommerce vs Pretix: ecommerce/woocommerce-vs-pretix.md
 
   - Development:
+      - Deployment Guide: DEPLOYMENT.md
       - Development Setup: development.md
       - CI/CD Pipeline: ci-cd.md
 

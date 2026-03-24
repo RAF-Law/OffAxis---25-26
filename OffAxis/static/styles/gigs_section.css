@@ -134,3 +134,19 @@
     width: 100%;
   }
 }
+
+.gigs-section-media {
+  position: relative; 
+  width: 100%;
+  padding-bottom: 56.25%;
+  overflow: hidden;
+}
+
+.gigs-section-media img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; 
+}

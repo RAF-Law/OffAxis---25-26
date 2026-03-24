@@ -4,7 +4,7 @@
 
 The SH28 platform for COMPSCI4015 Professional Software Development is a Django-based system to assist Off Axis Gigs in ticket sales, artist payment, and gig management. This system is an integration of two external systems, they are as follows: 
 - **Pretix** which handles the ticketing, reservations, QR-Codes, and check-in features. 
-- **Stripe Connect** whihch handles the payment and artist payout functionalities Django acts as the **orchestrator**, that assists with coordination between user actions, payment processing, and ticketing workflows. 
+- **Stripe Connect** whihch handles the payment and artist payout functionalities Django acts as the **orchestrator**, that assists with coordination between user actions, payment processing, and ticketing workflows. The scanning feature is done via **pretixSCAN app**.
 
 --- 
 
@@ -40,8 +40,8 @@ This mapping layer was established to ensure:
  
 ## End-to-End Checkout Flow 
 1. The user adds tickets to the cart 
-2. Django subsequently reserves the tickets in Pretix 
-3. The reservation is stored on 'cart' 
+2. User clicks on checkout
+3. Django creates a payment_intent
 4. User completes payment via Stripe 
 5. Stripe sends a 'payment_intent.succeeded' webhook 
 6. Django creates a Pretix order using the reservation token 
@@ -105,9 +105,9 @@ This mapping layer was established to ensure:
  
   | System         | Responsibility                    |
   |----------------|-----------------------------------|
-  | Django         | Orchestration, User Data, Linking | 
+  | Django & DB    | Orchestration, User Data, Linking | 
   | Pretix         | Ticketing, Reservations, QR Codes | 
-  | Stripe Connect | Payments, Transfers, Refunds      | 
+  | Stripe Connect | Payments, Transfers, Webhooks     | 
   
  --- 
  
@@ -122,9 +122,9 @@ sequenceDiagram
     participant Scanner
     
     User ->>Django: Add tickets to cart
-    Django->>Pretix: Reserves tickets
-    Pretix-->>Django: Reservation Token
     
+    User->>Django: Checkout
+    Django->>Stripe: Create payment_intent
     User->>Stripe: Pay
     Stripe-->>Django: payment_intent.succeeded webhook
     
@@ -133,10 +133,11 @@ sequenceDiagram
     
     Pretix-->>Django: Paid order webhook / fetch confirmation
     Django->>Django: Persist local ticket records
+    Pretix->>User: Email sending
     
     User->>Scanner: Present ticket
-    Scanner->>Django: Scan ticket
-    Django-->>Scanner: Valid / Invalid / Already used
+    Scanner->>Pretix: Scan ticket
+    Pretix-->>Scanner: Valid / Invalid / Already used
 ```
 
 --- 
@@ -148,14 +149,3 @@ sequenceDiagram
 * Django links both systems together. 
 
 ---
-
-## Extensibility 
-
-Future additions to the Off Axis Gigs website are detailed as follows: 
-* Additional Pretix webhook event types 
-* Richer email notification workflows 
-* Expanded reporting and analytics dashboards 
-* More detailed scan/check-in workflows 
-* Better admin tooling for reservation and order visibility 
-* Future syncing of more Pretix order metadata into Django 
-* Ticket scanning enhancements and additions

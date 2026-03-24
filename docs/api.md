@@ -65,17 +65,17 @@ The Pretix webhook endpoint exists to receive the ticketing and order-related li
 
 This endpoint exists to serve as a core part of the ticketing trust boundary because Pretix is the source of truth for the ticket order state. 
 
-### Ticket Scanning Endpoint
+### Django Cart Updating Endpoint
 
-The ticket scanning endpoint exists to support event-time validation and check-in. Its responsibilities are as follows: 
+The refactored cart used many AJAX to achieve internal status updating without refreshing the page. This is primarily used by coupon apply and donation option. Its responsibilities are as follows:
 
-1. accept scanned ticket codes,
-2. verify the scanned ticket exists,
-3. verify the ticket belongs to the correct artist & gig context,
-4. reject invalid/used tickets,
-5. and mark valid tickets as used to ensure they cannot be redeemed again.
+1. validate coupons when applying to a cart
+2. return intuitive messages when failed
+3. update internal cart status when succeed
+4. record donation option and make corresponding cart status changes
+5. pass total calculation statistics to front end
 
-This endpoint is security sensitive due to the controlling of real entry validation behaviors. 
+The endpoints provide a modern and user-friendly frontend interface to users' checkout experience, meanwhile ensuring robust and safe commerce related calculations.
 
 ---
 
@@ -88,7 +88,7 @@ This endpoint is security sensitive due to the controlling of real entry validat
 5. Django validates the payment event and creates or confirms the associated Pretix order
 7. Pretix sends a webhook or confirms the order state
 8. Django fetches Pretix order details and creates local ticket records
-9. Subsequent event scanning later uses the endpoint for scanning functionalities to validate ticket entry
+9. Subsequent event scanning later uses the Pretix provided app-scanning functionality
 
 ---
 
@@ -109,37 +109,34 @@ The internal service areas included are:
     - Maintains Pretix identifiers for utilization of checkout features
     
 - **Reservation Logic (`pretix_reservation`)**
-    - Reserves the ticket positions in Pretix during checkout
+    - Reserves the ticket positions in Pretix
     - Stores the reservation tokens and expiry timestamps on the cart
-    - Ensures thereservations are valid **before** order creation
+    - Ensures the reservations are valid **after** successful checkout
     
 - **Ticket Synchronization (`pretix_ticket_sync`)**
     - Fetches the data for a confirmed Pretix order
     - Persists local `Ticket` records in Django
     - Ensures ticket creation remains idempotent
+    - ** Note: These functions are implemented but not called. Next year students may try to enhance that **
 
 - **Webhook Handling (`pretix_webhook`, `stripe_webhook`)**
     - Processes any incoming webhook events from Pretix and Stripe
-    - Triggers the state transitions (e.g., payment confirmed -> ticket creaation)
+    - Triggers the state transitions (e.g., payment confirmed -> ticket creation)
     - Ensures system reacts to verified external events *ONLY*
+
+- **Checkout Calculation (`checkout`)**
+    - Makes sure every checkout related calculation is done in backend
+    - Model state alternation
+    - Create pending transfers and platform payment intents
 
 - **Webhook Authentication (`webhook_auth`)**
     - Verifies authenticity for incoming webhook requests
     - Prevents any unauthorized externals from triggering actions
 
-- **Ticket Check-in / Scanning (`pretix_checkin`)**
-    - Validates the tickets at event entry
-    - Ensures that tickets cannot be reused
-    - Enforces the artist/event-level access control
-
 - **Logging & Observability (`pretix_logging`)**
     - Captures integration errors and any external API failures
     - Provides visibility into reservation and order flows
 
-- **Email Handling (`emails`)**
-    - Manages the transactional email workflows
-    - Supports user communication for the orders and tickets
-    
 ---
 
 ## Authentication and Validation
@@ -154,12 +151,7 @@ The Pretix webhooks are authenticated utilizing configured credentials; Unauthen
 
 ### Scan Validation
 
-Ticket scan requests are validated against:
-- ticket existance,
-- artist ownership,
-- and prior ticket usage state. 
-
-These checks exist to ensure tickets cannot be reused or redeemed by an unrelated organizer. 
+Handled by Pretix logic.
 
 ---
 
@@ -169,11 +161,10 @@ The API layer must be able to fail safely because oordinating between multiple e
 
 Examples of handled failure cases include:
 - invalid Stripe webhook signatures
+- failed Stripe payments
 - failed Pretix authentication
 - failed Pretix reservation requests
 - failed Pretix order creation
-- invalid ticket scans
-- duplicate ticket scans
 - incomplete or missing external response data
 
 ---
@@ -197,7 +188,6 @@ This is important because external webhook systems may automatically retry deliv
   |----------------|-----------------------------------|
   | Stripe Connect | Order payment state               | 
   | Pretix         | Ticket/ order confirmation        | 
-  | Scan           | Ticket usage state                | 
   
 From a lifecycle and security perspective these endpoints are most important because of the direct trigger or confirmation of changes in a persistent system state. 
 
@@ -214,22 +204,24 @@ sequenceDiagram
     participant Scanner
     
     User ->>Django: Start checkout
-    Django->>Pretix: Reserves tickets
-    Pretix-->>Django: Reservation Token
-    
     User->>Stripe: Complete payment
+
     Stripe-->>Django: payment_intent.succeeded webhook
     Django->>Django: Validate payment
-    
     Django->>Pretix: Create order/ confirm order using reservation token
     Pretix-->>Django: Order confirmed / webhook
-    
-    Django->>Django: Persist local ticket records
+    Django->>Pretix: Reserves tickets
+    Pretix-->>Django: Reservation Token
+
+    Django->>Pretix: Mark order as paid
+    Pretix->>User: Send confirmation email & QR code
     
     User->>Scanner: Present ticket
-    Scanner->>Django: Scan ticket
-    Django-->>Scanner: Valid / Invalid / Already used
+    Scanner->>Pretix: Scan ticket
+    Pretix-->>Scanner: Valid / Invalid / Already used
 ```
+
+A refund will be automatically issued if any error happens during the process of a checkout.
 
 ---
 
@@ -241,13 +233,3 @@ sequenceDiagram
 - Security-sensitive endpoints must validate external input before any state transition can be applied. 
 
 ---
-
-## Extensibility
-
-Future API-related extensions to the platform are but not limited to:
-    - additional Pretix webhook event handling
-    - expanded admin-only integration endpoints
-    - reporting-oriented endpoints for dashboards
-    - richer ticket scanning response payloads
-    - additional order history/ticket history views
-    - extended support for more payments or refunded lifecycle events
