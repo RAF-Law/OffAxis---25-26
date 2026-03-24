@@ -33,6 +33,7 @@ Here are some desired features you may wish to develop in the next year (but sta
 - Platform-level Coupon
 - Integration tests to automate API related testings
 - Email & password change functionality
+- Detailed Order display pages (click on certain order and it shows more information)
 - Refund functionality (will need to sync between Stripe and Pretix, with pending transfer design it will be easy to retrieve money that's not yet paid out)
 - Checkout page billing details improvement (legislation requirements)
 - Syncing from Pretix to also display the status of ordered tickets (redeemed etc.)
@@ -62,3 +63,5 @@ During the development phase, we noticed some problems & bugs that you could try
 - Artists should have all the functionalities clients has
 - Some changes (especially regarding Artists) in admin page does not work
 - The current population script will flood the Pretix Dashboard with dummy events. Which is hard to manage after few populations
+- My_ticket page should be called My_order, we didn't change the naming as the page was altered from my_ticket. It's better to make it universal
+- My order page's orderitems texts have horizontal align issues
