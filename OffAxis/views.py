@@ -25,27 +25,14 @@ from django.utils import timezone
 from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
-from OffAxis.helpers.pretix_catalogue import (
-    PretixCatalogue,
-    PretixCatalogueError,
-)
-from OffAxis.helpers.pretix_checkin import (
-    check_in_ticket,
-    PretixCheckinError,
-)
 from OffAxis.helpers.pretix_gig_sync import (
     PretixGigSyncError,
     ensure_pretix_item_for_gig,
 )
-from OffAxis.helpers.pretix_reservation import (
-    PretixReservationError,
-    reserve_cart_in_pretix,
-)
 from OffAxis.helpers.coupon_total import format_money, calculate_coupon_total
 from OffAxis.helpers.checkout import (create_platform_payment_intent)
-from OffAxis.helpers.coupon_validation import validate_cart_coupon
 from .api.spotify_utils import get_artist_top_track
 from .forms import (
     AddressForm,
@@ -1328,57 +1315,6 @@ def remove_social_link(request, slug, social_type):
             social_link.delete()
 
     return redirect("add_social_link", slug=artist.slug)
-
-
-def scan_tickets(request):
-    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
-        return HttpResponseForbidden()
-
-    context = {
-        "gigs": Gig.objects.filter(artist=request.user.artist).order_by("date")
-        # "gigs": Gig.objects.all()
-    }
-
-    return render(request, "Off_Axis/scan_tickets.html", context)
-
-
-def ticket_scanner(request, id):
-    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
-        return HttpResponseForbidden()
-
-    gig = Gig.objects.filter(artist=request.user.artist, id=id).first()
-    if not gig:
-        return HttpResponseForbidden()
-
-    context = {"gig": gig}
-
-    return render(request, "Off_Axis/ticket_scanner.html", context)
-
-
-@csrf_exempt
-def scan_ticket_api(request, code):
-    if not request.user.is_authenticated or not hasattr(request.user, "artist"):
-        return HttpResponseForbidden()
-
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-
-    try:
-        ticket = check_in_ticket(code, request.user.artist)
-    except PretixCheckinError as e:
-        return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse(
-        status=200,
-        data={
-            "name": ticket.checkout_name,
-            "email": ticket.checkout_email,
-            "country": ticket.checkout_country,
-            "postcode": ticket.checkout_postcode,
-            "price": ticket.purchase_price,
-            "discount_used": ticket.discount_used,
-        },
-    )
 
 
 @login_required

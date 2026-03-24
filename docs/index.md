@@ -13,6 +13,7 @@ This documentation is intended to support both **current development** and **fut
 
 ### Development & Operations
 
+- [Minimal Depoyment Setup](DEPLOYMENT.md)
 - [Development Setup](development.md)
 - [CI/CD Pipeline](ci-cd.md)
 

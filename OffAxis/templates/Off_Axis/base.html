@@ -46,11 +46,6 @@
                             <a href={% url 'admin:index' %}>Admin</a>
                         {% endif %}
                         </li>
-                        {% if user.artist and user.artist.is_approved %}
-                            <li>
-                                <a href="{% url 'scan_tickets' %}">Scan Tickets</a>
-                            </li>
-                        {% endif %}
 
                         {% if user.is_authenticated and not user.artist %}
                             <li>

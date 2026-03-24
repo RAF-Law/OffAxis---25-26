@@ -2,14 +2,17 @@
 
 For most of the Stripe-related features to work in deployed version, you will need to manually configure a webhook in Stripe dashboard. For local testing, refer to development.md -> Stripe Configuration -> Local Testing with Stripe CLI
 
+The detailed Stripe 
+
 ## Stripe Payment Architecture
 
 The platform uses **Stripe Connect** to support a multi-seller marketplace model where each artist can receive payments directly to their own Stripe account. The platform uses a delayed transfer mechanism to allow reconciliation and prevent failed payouts in case of payment disputes or refunds.
 
 ### Artist Onboarding
 
-Each artist can complete a **Stripe Connect onboarding flow** from their profile page.  
-Once onboarding is finished, the artist's Stripe account is connected to the platform as a **connected account (sub-account)**.
+Each artist can complete a **Stripe Connect onboarding flow** from their profile page.
+
+Once onboarding is finished, the artist's Stripe account is connected to the platform as a **connected account (sub-account)**. This is done via a webhook event.
 
 The platform stores the Stripe account ID associated with each artist so that payments can later be transferred to the correct recipient.
 
@@ -57,7 +60,8 @@ This prevents reservations from being created before payment confirmation and en
 
 ## Transfer Processing Strategy
 
-Originally, transfers to artists were executed immediately after a payment succeeded.  
+Originally, transfers to artists were executed immediately after a payment succeeded.
+
 However, this approach caused reliability issues because Stripe balances do not become available instantly.
 
 To address this problem, the transfer logic was refactored.
@@ -78,7 +82,8 @@ This allows the system to track payouts that still need to be processed.
 
 ### Delayed Transfer Execution
 
-Stripe balances typically become available several days after a payment is captured.  
+Stripe balances typically become available several days after a payment is captured.
+
 Attempting to transfer funds before the balance becomes available would cause the transfer to fail.
 
 To avoid this issue, transfers are processed **periodically** instead of immediately.
@@ -86,8 +91,13 @@ To avoid this issue, transfers are processed **periodically** instead of immedia
 A scheduled task runs the following Django management command:
 
 
-OffAxis/management/commands/process_transfer.py
+*OffAxis/management/commands/process_transfer.py* with:
 
+  
+
+    python manage.py process_transfer
+
+  
 
 This command collects pending transfer records and issues the corresponding Stripe transfers.
 
@@ -107,4 +117,4 @@ This schedule was chosen because:
 - batching transfers simplifies payout reconciliation
 - it reduces operational complexity
 
-The schedule is currently configured on the Linux deployment environment.
+The schedule is currently configured **only on the Linux deployment environment** since it is natually supported by Linux system.
