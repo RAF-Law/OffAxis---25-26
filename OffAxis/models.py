@@ -162,6 +162,7 @@ class Venue(models.Model):
     )
 
 
+# This model is no longer in use please don't use this. It was used by old checkout & scanning logic
 class Ticket(models.Model):
     gig = models.ForeignKey("Gig", on_delete=models.CASCADE)
     user = models.ForeignKey("Client", on_delete=models.CASCADE, null=True)
@@ -188,6 +189,7 @@ class Address(models.Model):
     post_code = models.TextField(max_length=64)
 
 
+# Mutable object
 class Cart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     donation = models.BooleanField(default=True)
@@ -267,6 +269,7 @@ class ArtistCoupon(models.Model):
     expires_at = models.DateTimeField(null=True, blank=True)
 
 
+# Immutable snapshot of a cart. created at the point of clicking checkout
 class Order(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     donation = models.BooleanField(default=False)

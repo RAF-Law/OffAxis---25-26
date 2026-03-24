@@ -62,6 +62,8 @@ from .models import (
     ArtistCoupon,
     CartCoupon,
     PendingTransfer,
+    Order,
+    OrderCoupon,
 )
 
 PLATFORM_FEE_PER_TICKET = Decimal(os.getenv("PLATFORM_FEE_PER_TICKET", "1.25"))
@@ -359,12 +361,17 @@ def my_tickets(request):
     if not hasattr(request.user, "client"):
         return HttpResponseForbidden()
 
-    tickets = Ticket.objects.filter(user=request.user.client).order_by("-created_at")
+    orders = (
+        Order.objects
+        .filter(user=request.user, status="paid")
+        .order_by("-created_at")
+        .prefetch_related("orderitem_set", "ordercoupon")
+    )
 
     return render(
         request,
         "Off_Axis/my_tickets.html",
-        {"tickets": tickets},
+        {"orders": orders},
     )
 
 
@@ -935,10 +942,14 @@ def checkout(request):  # API view for JS use
     if not cart_items.exists():
         return redirect(reverse("cart") + "?error=Cart is empty")
 
+    if request.user.is_authenticated:
+        user = request.user
+
     payment_intent = create_platform_payment_intent(
         cart,
         cart_items,
         email,
+        user,
     )
 
     return JsonResponse({

@@ -2,37 +2,86 @@
 {% load static %}
 
 {% block title_block %}
-  Off Axis Gigs - My Tickets
+Off Axis Gigs - My Tickets
 {% endblock %}
 
 {% block import_block %}
-  <link rel="stylesheet" href="{% static 'styles/auth.css' %}" />
+<link rel="stylesheet" href="{% static 'styles/auth.css' %}" />
+<link rel="stylesheet" href="{% static 'styles/my-tickets.css' %}" />
 {% endblock %}
 
 {% block body_block %}
-  <section class="register">
-    <h1>My Tickets</h1>
+<section class="register">
+  <!-- It has been modified from my tickets to my orders -->
+  <h1>My Orders</h1>
+  <div class="reminder">Only successfully paid orders will be displayed</div>
 
-    <div class="auth-form">
-      {% if tickets %}
-        <div class="input-group">
-          {% for ticket in tickets %}
-            <div class="ticket-card" style="border:1px solid #444; padding:12px; border-radius:8px;">
-              <p><strong>Gig:</strong> {{ ticket.gig.name }}</p>
-              <p><strong>Date:</strong> {{ ticket.gig.date }}</p>
-              <p><strong>Venue:</strong> {{ ticket.gig.venue.name }}</p>
-              <p><strong>Price:</strong> £{{ ticket.purchase_price }}</p>
-              <p><strong>Status:</strong> {% if ticket.is_used %}Used{% else %}Valid{% endif %}</p>
-              {% if ticket.qr_code %}
-                <img src="{{ ticket.qr_code.url }}" alt="QR Code" style="max-width:150px;">
+  <div class="orders-wrapper">
+    {% if orders %}
+      {% for order in orders %}
+        <div class="order-card">
+
+          <div class="order-header">
+            <div>
+              <span class="label">Created:</span>
+              {{ order.created_at }}
+            </div>
+
+            <div>
+              <span class="label">Coupon:</span>
+              {% if order.ordercoupon %}
+                {{ order.ordercoupon.coupon.code }}
+              {% else %}
+                N/A
               {% endif %}
             </div>
-            <br/>
-          {% endfor %}
+          </div>
+
+          <div class="order-items">
+            {% for item in order.orderitem_set.all %}
+              <div class="order-item">
+
+                <div class="item-image">
+                  <img src="{{ item.gig.gig_picture.url }}" alt="">
+                </div>
+
+                <div class="item-info">
+                  <div class="item-title">{{ item.gig.name }}</div>
+                  <div>{{ item.gig.date }}</div>
+                  <div>{{ item.gig.venue.name }}</div>
+                </div>
+
+                <div class="item-meta">
+                  <div>Qty: {{ item.quantity }}</div>
+                  <div>£{{ item.price_at_purchase }}</div>
+                  <div class="subtotal">£{{ item.subtotal }}</div>
+                </div>
+
+              </div>
+            {% endfor %}
+          </div>
+        
+        <div class="order-footer">
+          <div class="donation">
+            <span class="label">Donation: </span>
+            {% if order.donation %}
+              £ 1
+            {% else %}
+              None
+            {% endif %}
+          </div>
+
+          <div class="total">
+            <span class="label">Total paid: £</span>
+              {{ order.total_amount }}
+          </div>
         </div>
-      {% else %}
-        <p>No tickets yet.</p>
-      {% endif %}
-    </div>
-  </section>
+
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty-orders">You have no successful purchases before.</p>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

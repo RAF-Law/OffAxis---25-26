@@ -67,6 +67,7 @@ class OrderTestCase(TestCase):
     # ==============================
     def test_create_order_from_cart(self):
         order = create_order_from_cart(
+            None,
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.50"),
@@ -88,6 +89,7 @@ class OrderTestCase(TestCase):
 
     def test_mark_order_as_paid(self):
         order = create_order_from_cart(
+            None,
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.50"),
@@ -104,6 +106,7 @@ class OrderTestCase(TestCase):
 
     def test_mark_order_as_paid_idempotent(self):
         order = create_order_from_cart(
+            None,
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.50"),
@@ -121,6 +124,7 @@ class OrderTestCase(TestCase):
 
     def test_mark_order_as_failed(self):
         order = create_order_from_cart(
+            None,
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.50"),
@@ -137,6 +141,7 @@ class OrderTestCase(TestCase):
 
     def test_mark_order_as_failed_idempotent(self):
         order = create_order_from_cart(
+            None,
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.50"),
@@ -155,6 +160,7 @@ class OrderTestCase(TestCase):
 
     def test_order_status_helpers(self):
         order = create_order_from_cart(
+            None,
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.50"),
@@ -175,6 +181,7 @@ class OrderTestCase(TestCase):
 
     def test_order_status_failed_path(self):
         order = create_order_from_cart(
+            None,
             self.cart,
             [self.cart_item],
             total_amount=Decimal("22.50"),

@@ -83,7 +83,7 @@ def get_coupon_for_artist(cart):
         return None
 
 
-def create_platform_payment_intent(cart, cart_items, customer_email):
+def create_platform_payment_intent(cart, cart_items, customer_email, user=None):
     stripe.api_key = settings.STRIPE_SECRET_KEY
 
     grouped = {}
@@ -113,7 +113,7 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
 
     total_cents = int(round(total * 100))
 
-    order = create_order_from_cart(cart, cart_items, total, customer_email)
+    order = create_order_from_cart(user, cart, cart_items, total, customer_email)
 
     payment_intent = stripe.PaymentIntent.create(
         amount=total_cents,
@@ -130,8 +130,9 @@ def create_platform_payment_intent(cart, cart_items, customer_email):
     return payment_intent
 
 
-def create_order_from_cart(cart, cart_items, total_amount, customer_email=""):
+def create_order_from_cart(req_user, cart, cart_items, total_amount, customer_email=""):
     order = Order.objects.create(
+        user=req_user,
         cart=cart,
         total_amount=total_amount,
         status="pending",
